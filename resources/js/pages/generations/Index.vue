@@ -45,7 +45,7 @@ watch(
             <Heading
                 class="!mb-0"
                 title="Your generations"
-                description="Status updates live. Images are hosted by the provider for 24 hours."
+                description="Status updates live. Finished images are saved to your account."
             />
             <div class="flex items-center gap-4">
                 <div class="text-right text-sm">

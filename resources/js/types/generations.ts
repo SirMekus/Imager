@@ -27,6 +27,7 @@ export type Generation = {
     estimated_cost: number;
     actual_cost: number | null;
     image_url: string | null;
+    image_stored: boolean;
     image_expired: boolean;
     error: string | null;
     created_at: string;

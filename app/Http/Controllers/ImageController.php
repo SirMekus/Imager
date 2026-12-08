@@ -40,7 +40,7 @@ class ImageController extends Controller
         $this->syncStale($user->imageLogs()->inFlight()->get());
 
         return Inertia::render('generations/Index', [
-            'generations' => ImageResource::collection($user->imageLogs()->latest('id')->paginate(12)),
+            'generations' => ImageResource::collection($user->imageLogs()->with('media')->latest('id')->paginate(12)),
             'hasInFlight' => $user->imageLogs()->inFlight()->exists(),
             'totals' => ['spent' => (int) $user->imageLogs()->sum('actual_cost')],
         ]);

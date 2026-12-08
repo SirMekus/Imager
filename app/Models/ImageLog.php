@@ -6,12 +6,14 @@ use App\Enums\Currency;
 use App\Enums\ImageProvider;
 use App\Enums\ImageQuality;
 use App\Enums\ImageStatus;
+use App\Enums\MediaCollection;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /**
  * One image generation request. Money columns are integer nanodollars.
@@ -95,5 +97,44 @@ class ImageLog extends Model implements HasMedia
     public function canRetry(): bool
     {
         return $this->status === ImageStatus::PENDING;
+    }
+
+    /**
+     * Generated images are kept on the private disk. They are only reachable
+     * through signed, expiring URLs (see storedImageUrl()).
+     */
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection(MediaCollection::IMAGE->value)
+            ->singleFile()
+            ->useDisk('local')
+            ->acceptsMimeTypes(['image/png', 'image/jpeg', 'image/webp']);
+    }
+
+    /** The locally stored copy of the generated image, if downloaded yet. */
+    public function storedImage(): ?Media
+    {
+        return $this->getFirstMedia(MediaCollection::IMAGE->value);
+    }
+
+    /**
+     * A signed, expiring URL for the stored image (served by Laravel's local
+     * disk route), or null if it hasn't been downloaded yet.
+     *
+     * The expiry is rounded up to a fixed window so the URL stays identical
+     * between page refreshes (the UI polls), letting the browser cache the
+     * image. It is always valid for at least one full window.
+     */
+    public function storedImageUrl(): ?string
+    {
+        $media = $this->storedImage();
+        if ($media === null) {
+            return null;
+        }
+
+        $window = max(1, (int) config('media-library.temporary_url_default_lifetime')) * 60;
+        $expires = (intdiv(now()->getTimestamp(), $window) + 2) * $window;
+
+        return $media->getTemporaryUrl(CarbonImmutable::createFromTimestamp($expires));
     }
 }

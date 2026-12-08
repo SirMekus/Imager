@@ -2,8 +2,12 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\ImageStatus;
+use App\Enums\MediaCollection;
+use App\Jobs\StoreGeneratedImage;
 use App\Models\ImageLog;
 use App\Services\GenerationService;
+use Carbon\CarbonInterface;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -39,6 +43,28 @@ class SyncGenerations extends Command
             }
         }
 
+        $this->backfillImages($cutoff);
+
         return self::SUCCESS;
+    }
+
+    /**
+     * Re-queue downloads for succeeded generations whose image never got
+     * stored, while the provider link is still valid. A refreshed link keeps
+     * the same expiry, so nothing can be recovered after image_expires_at.
+     */
+    private function backfillImages(CarbonInterface $cutoff): void
+    {
+        ImageLog::query()
+            ->where('status', ImageStatus::SUCCEEDED)
+            ->whereNotNull('image')
+            ->where('image_expires_at', '>', now())
+            ->where('updated_at', '<', $cutoff)
+            ->whereDoesntHave('media', fn ($q) => $q->where('collection_name', MediaCollection::IMAGE->value))
+            ->limit(50)
+            ->each(function (ImageLog $log) {
+                StoreGeneratedImage::dispatch($log);
+                $this->line("#{$log->id} image download queued");
+            });
     }
 }

@@ -12,6 +12,7 @@ use App\Repositories\PixelForge;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class GenerationTest extends TestCase
@@ -27,6 +28,9 @@ class GenerationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Storage::fake('local');
+        Http::preventStrayRequests();
+        Http::fake(['pf.test/images/*' => Http::response(base64_decode(StoreGeneratedImageTest::PNG), 200, ['Content-Type' => 'image/png'])]);
         config(['services.pixel_forge.url' => 'https://pf.test/v1', 'services.pixel_forge.key' => 'sk_test']);
     }
 

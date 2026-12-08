@@ -14,7 +14,9 @@ use App\Services\GenerationService;
 use Illuminate\Events\CallQueuedListener;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -29,6 +31,9 @@ class PixelForgeWebhookTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Storage::fake('local');
+        Http::preventStrayRequests();
+        Http::fake(['pf.test/images/*' => Http::response(base64_decode(StoreGeneratedImageTest::PNG), 200, ['Content-Type' => 'image/png'])]);
         config(['services.pixel_forge.secret_key' => self::SECRET]);
 
         $this->log = ImageLog::create([

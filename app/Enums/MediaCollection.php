@@ -6,6 +6,6 @@ namespace App\Enums;
 
 enum MediaCollection: string
 {
-    case IMAGE = 'logo';
+    case IMAGE = 'image'; // a generation's output image
     // more image categories can be added here
 }

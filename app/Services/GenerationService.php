@@ -11,6 +11,7 @@ use App\Enums\ImageProvider;
 use App\Enums\ImageStatus;
 use App\Exceptions\ImageGenerationException;
 use App\Factory\ImageMaker;
+use App\Jobs\StoreGeneratedImage;
 use App\Models\ImageLog;
 use App\Models\User;
 use App\Models\WebhookEvent;
@@ -132,6 +133,10 @@ class GenerationService
                     $log->image_expires_at = $result->imageExpiresAt;
                     $log->completed_at = $result->completedAt ?? now();
                     $log->error = null;
+
+                    // Keep our own copy before the provider link expires. Dispatched
+                    // after commit so the job sees the saved row.
+                    StoreGeneratedImage::dispatch($log)->afterCommit();
                 } elseif ($result->status === ImageStatus::FAILED) {
                     // Failed generations are never billed.
                     $log->provider_cost = 0;

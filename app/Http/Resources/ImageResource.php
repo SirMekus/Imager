@@ -26,6 +26,8 @@ class ImageResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $storedUrl = $this->storedImageUrl();
+
         return [
             'id' => $this->id,
             'reference' => $this->reference,
@@ -39,8 +41,10 @@ class ImageResource extends JsonResource
             'estimated_cost_min' => $this->estimated_cost_min,
             'estimated_cost' => $this->estimated_cost,
             'actual_cost' => $this->actual_cost,
-            'image_url' => $this->image,
-            'image_expired' => $this->image_expires_at?->isPast() ?? false,
+            // Prefer our stored copy (signed, expiring link); fall back to the provider link until it's downloaded.
+            'image_url' => $storedUrl ?? $this->image,
+            'image_stored' => $storedUrl !== null,
+            'image_expired' => $storedUrl === null && ($this->image_expires_at?->isPast() ?? false),
             'error' => $this->error['message'] ?? null,
             'created_at' => $this->created_at->toIso8601String(),
             'completed_at' => $this->completed_at?->toIso8601String(),
