@@ -1,0 +1,7 @@
+jobs:
+    - name: process-laravel-queue
+      trigger: '*/5 * * * *'
+      action:
+          execute:
+              command: php
+              cli_args: ['artisan', 'queue:work', '--stop-when-empty']
