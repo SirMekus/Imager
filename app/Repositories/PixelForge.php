@@ -8,11 +8,13 @@ use App\Data\CostEstimate;
 use App\Data\GenerationResult;
 use App\Data\ImagePrompt;
 use App\Data\ProviderEvent;
+use App\Data\ProviderUsage;
 use App\Enums\Currency;
 use App\Enums\ImageProvider;
 use App\Enums\ImageStatus;
 use App\Exceptions\ImageGenerationException;
 use App\Interfaces\ImageGenerator;
+use App\Interfaces\ReportsUsage;
 use App\Interfaces\WebhookHandler;
 use App\Services\GenerationService;
 use App\Support\Money;
@@ -33,7 +35,7 @@ use Throwable;
  * Pixelforge — payload shapes, token pricing, error codes, webhook signatures —
  * stays in this class; it only hands normalised DTOs to the rest of the app.
  */
-class PixelForge implements ImageGenerator, WebhookHandler
+class PixelForge implements ImageGenerator, ReportsUsage, WebhookHandler
 {
     private const TOKEN_TYPES = ['input_text_tokens', 'input_image_tokens', 'output_tokens', 'reasoning_tokens'];
 
@@ -278,6 +280,31 @@ class PixelForge implements ImageGenerator, WebhookHandler
         }
 
         return (array) $response->json();
+    }
+
+    public function maxUsageDays(): int
+    {
+        return 92;
+    }
+
+    /**
+     * /v1/usage normalised: buckets are UTC days by completion time, and
+     * cost_usd has 9 decimal places, so nano units are exact.
+     */
+    public function dailyUsage(string $startDate, string $endDate): ProviderUsage
+    {
+        $days = [];
+        foreach ((array) ($this->usage($startDate, $endDate)['data'] ?? []) as $row) {
+            if (! is_array($row) || ! isset($row['date'])) {
+                continue;
+            }
+            $days[(string) $row['date']] = [
+                'generations' => (int) ($row['generations'] ?? 0),
+                'cost' => Money::toNano((string) ($row['cost_usd'] ?? '0')),
+            ];
+        }
+
+        return new ProviderUsage(Currency::USD, $days);
     }
 
     /**

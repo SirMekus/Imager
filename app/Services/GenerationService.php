@@ -11,6 +11,7 @@ use App\Enums\Currency;
 use App\Enums\ImageProvider;
 use App\Enums\ImageStatus;
 use App\Exceptions\ImageGenerationException;
+use App\Exceptions\InsufficientCreditsException;
 use App\Factory\ImageMaker;
 use App\Jobs\StoreGeneratedImage;
 use App\Models\ImageLog;
@@ -26,10 +27,18 @@ use Illuminate\Support\Str;
  * Every source of truth — the submit response, webhooks, and polling — funnels
  * through apply(), which only moves a generation forward and records cost
  * exactly once, when it first reaches a terminal state.
+ *
+ * Credits: the maximum estimate is reserved before submitting, the actual
+ * cost is charged in the same transaction that marks it succeeded, and the
+ * reservation is released whenever it finishes or a submission fails.
+ * Locks are always taken user row first, then the log row.
  */
 class GenerationService
 {
-    public function __construct(private readonly Pricing $pricing) {}
+    public function __construct(
+        private readonly Pricing $pricing,
+        private readonly Credits $credits,
+    ) {}
 
     /**
      * User-facing price range (markup included) for a prompt, in nano units
@@ -54,27 +63,37 @@ class GenerationService
     }
 
     /**
-     * Record the request with its own reference before anything is sent. The
-     * reference is the idempotency key for every submission attempt.
+     * Record the request with its own reference before anything is sent, and
+     * reserve its maximum price. The reference is the idempotency key for
+     * every submission attempt.
+     *
+     * @throws InsufficientCreditsException
      */
     public function create(User $user, ImageProvider $provider, ImagePrompt $prompt): ImageLog
     {
         $estimate = $this->estimate($provider, $prompt);
+        $currency = Currency::from($estimate['currency']);
 
-        return ImageLog::create([
-            'user_id' => $user->id,
-            'reference' => (string) Str::uuid(),
-            'provider' => $provider,
-            'prompt' => $prompt->prompt,
-            'size' => $prompt->size,
-            'quality' => $prompt->quality,
-            'reference_url' => $prompt->referenceImages,
-            'status' => ImageStatus::PENDING,
-            'estimated_cost_min' => $estimate['min'],
-            'estimated_cost' => $estimate['max'],
-            // Costs are recorded in the currency the provider prices in.
-            'currency' => Currency::from($estimate['currency']),
-        ]);
+        return DB::transaction(function () use ($user, $provider, $prompt, $estimate, $currency) {
+            $lockedUser = $this->credits->lockUser($user->id);
+            $this->credits->ensureCanAfford($lockedUser, $estimate['max'], $currency);
+
+            return ImageLog::create([
+                'user_id' => $user->id,
+                'reference' => (string) Str::uuid(),
+                'provider' => $provider,
+                'prompt' => $prompt->prompt,
+                'size' => $prompt->size,
+                'quality' => $prompt->quality,
+                'reference_url' => $prompt->referenceImages,
+                'status' => ImageStatus::PENDING,
+                'estimated_cost_min' => $estimate['min'],
+                'estimated_cost' => $estimate['max'],
+                'reserved_cost' => $estimate['max'],
+                // Costs are recorded in the currency the provider prices in.
+                'currency' => $currency,
+            ]);
+        });
     }
 
     /**
@@ -83,11 +102,28 @@ class GenerationService
      * again; the same reference guarantees no duplicate generation.
      *
      * @throws ImageGenerationException
+     * @throws InsufficientCreditsException
      */
     public function submit(ImageLog $log): ImageLog
     {
         if (! $log->canRetry()) {
             return $log;
+        }
+
+        // A failed attempt released its reservation; take it again (and check
+        // the user can still afford it) before trying once more.
+        if ($log->reserved_cost === 0) {
+            DB::transaction(function () use ($log) {
+                $user = $this->credits->lockUser($log->user_id);
+                $fresh = ImageLog::query()->lockForUpdate()->findOrFail($log->id);
+                if ($fresh->canRetry() && $fresh->reserved_cost === 0) {
+                    $this->credits->reserve($user, $fresh, $fresh->estimated_cost);
+                }
+            });
+            $log->refresh();
+            if (! $log->canRetry()) {
+                return $log;
+            }
         }
 
         try {
@@ -108,8 +144,10 @@ class GenerationService
     public function apply(ImageLog $log, GenerationResult $result): ImageLog
     {
         return DB::transaction(function () use ($log, $result) {
+            $user = $this->credits->lockUser($log->user_id);
             /** @var ImageLog $log */
             $log = ImageLog::query()->lockForUpdate()->findOrFail($log->id);
+            $charge = false;
 
             $log->image_tag ??= $result->providerId;
             $log->started_at ??= $result->startedAt;
@@ -138,6 +176,7 @@ class GenerationService
                     $log->image_expires_at = $result->imageExpiresAt;
                     $log->completed_at = $result->completedAt ?? now();
                     $log->error = null;
+                    $charge = true;
 
                     // Keep our own copy before the provider link expires. Dispatched
                     // after commit so the job sees the saved row.
@@ -152,9 +191,19 @@ class GenerationService
                     ];
                     $log->completed_at = $result->completedAt ?? now();
                 }
+
+                if ($result->status->isTerminal()) {
+                    $log->reserved_cost = 0; // finished: release the hold
+                }
             }
 
             $log->save();
+
+            if ($charge) {
+                // Same transaction as the status change, and keyed by the log's
+                // reference, so a generation can only ever be charged once.
+                $this->credits->charge($user, $log);
+            }
 
             return $log;
         });
@@ -247,12 +296,16 @@ class GenerationService
     private function recordSubmitError(ImageLog $log, ImageGenerationException $e): void
     {
         DB::transaction(function () use ($log, $e) {
+            $this->credits->lockUser($log->user_id);
             $fresh = ImageLog::query()->lockForUpdate()->findOrFail($log->id);
             // A webhook may have advanced it meanwhile; never overwrite that.
             if (! $fresh->canRetry()) {
                 return;
             }
 
+            // Nothing is running at the provider: release the hold. Trying
+            // again reserves it afresh.
+            $fresh->reserved_cost = 0;
             $fresh->error = ['code' => $e->errorCode, 'message' => $e->getMessage()];
             if (! $e->retryable) {
                 // The provider refused outright: nothing was created or billed.

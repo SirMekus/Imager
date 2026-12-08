@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -27,6 +28,8 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
+ * @property UserRole $role
+ * @property int $credit_balance nano units of Credits::CURRENCY (running total of the ledger)
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -36,6 +39,16 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail, Passkey
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, InteractsWithMedia, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+
+    /**
+     * Column defaults, so a freshly created model has them before any refresh.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'role' => UserRole::REGULAR->value,
+        'credit_balance' => 0,
+    ];
 
     /**
      * Get the attributes that should be cast.
@@ -48,12 +61,25 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail, Passkey
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            'role' => UserRole::class,
+            'credit_balance' => 'integer',
         ];
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === UserRole::ADMIN;
     }
 
     /** @return HasMany<ImageLog, $this> */
     public function imageLogs(): HasMany
     {
         return $this->hasMany(ImageLog::class);
+    }
+
+    /** @return HasMany<CreditTransaction, $this> */
+    public function creditTransactions(): HasMany
+    {
+        return $this->hasMany(CreditTransaction::class);
     }
 }

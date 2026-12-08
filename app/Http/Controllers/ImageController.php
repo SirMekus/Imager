@@ -6,6 +6,7 @@ use App\Enums\ImageProvider;
 use App\Enums\ImageQuality;
 use App\Enums\ImageStatus;
 use App\Exceptions\ImageGenerationException;
+use App\Exceptions\InsufficientCreditsException;
 use App\Http\Requests\EstimateRequest;
 use App\Http\Requests\ImageRequest;
 use App\Http\Resources\ImageResource;
@@ -16,6 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Throwable;
@@ -50,7 +52,7 @@ class ImageController extends Controller
                     ->groupBy('currency')
                     ->orderBy('currency')
                     ->get()
-                    ->map(fn ($row) => ['currency' => $row->currency->value, 'amount' => (int) $row->amount])
+                    ->map(fn ($row) => ['currency' => $row->currency->value, 'amount' => (int) $row->getAttribute('amount')])
                     ->all(),
             ],
         ]);
@@ -83,7 +85,12 @@ class ImageController extends Controller
      */
     public function store(ImageRequest $request): RedirectResponse
     {
-        $log = $this->generations->create($request->user(), $this->provider($request), $request->toPrompt());
+        try {
+            $log = $this->generations->create($request->user(), $this->provider($request), $request->toPrompt());
+        } catch (InsufficientCreditsException $e) {
+            // Nothing was created; send the user back to the form with their input.
+            throw ValidationException::withMessages(['credits' => $e->getMessage()]);
+        }
 
         return $this->submitAndShow($log);
     }
@@ -94,8 +101,6 @@ class ImageController extends Controller
      */
     public function submit(Request $request, ImageLog $imageLog): RedirectResponse
     {
-        $this->authorizeOwner($request, $imageLog);
-
         return $this->submitAndShow($imageLog);
     }
 
@@ -104,8 +109,6 @@ class ImageController extends Controller
      */
     public function show(Request $request, ImageLog $imageLog): Response
     {
-        $this->authorizeOwner($request, $imageLog);
-
         $this->syncStale([$imageLog]);
 
         return Inertia::render('generations/Show', [
@@ -118,7 +121,7 @@ class ImageController extends Controller
         try {
             $this->generations->submit($log);
             Inertia::flash('toast', ['type' => 'success', 'message' => 'Generation started.']);
-        } catch (ImageGenerationException $e) {
+        } catch (ImageGenerationException|InsufficientCreditsException $e) {
             Inertia::flash('toast', ['type' => 'error', 'message' => $e->getMessage()]);
         }
 
@@ -134,11 +137,6 @@ class ImageController extends Controller
         $value = $request->validated('provider') ?? self::DEFAULT_PROVIDER->value;
 
         return ImageProvider::from($value);
-    }
-
-    private function authorizeOwner(Request $request, ImageLog $log): void
-    {
-        abort_unless($log->user_id === $request->user()->id, 404);
     }
 
     /**

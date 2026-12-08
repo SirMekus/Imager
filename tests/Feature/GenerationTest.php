@@ -111,7 +111,7 @@ class GenerationTest extends TestCase
         $this->fakePixelForge($this->accepted());
 
         // Docs worked example: high, 1536x1024, 400 chars, 2 refs => provider max $0.373875.
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->withCredits()->create())
             ->postJson(route('generations.estimate'), [
                 'prompt' => str_repeat('a', 400),
                 'size' => '1536x1024',
@@ -128,7 +128,7 @@ class GenerationTest extends TestCase
     {
         $this->fakePixelForge($this->accepted());
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->withCredits()->create())
             ->postJson(route('generations.estimate'), ['prompt' => '', 'size' => '1024x1024', 'quality' => 'low'])
             ->assertOk()
             ->assertJsonStructure(['min', 'max', 'lines']);
@@ -136,7 +136,7 @@ class GenerationTest extends TestCase
 
     public function test_submitting_redirects_to_the_show_page(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->withCredits()->create();
         $this->fakePixelForge($this->accepted());
 
         $response = $this->actingAs($user)->post(route('generations.store'), [
@@ -164,7 +164,7 @@ class GenerationTest extends TestCase
     {
         Http::fake();
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->withCredits()->create())
             ->post(route('generations.store'), [...self::VALID, 'provider' => 'nope'])
             ->assertSessionHasErrors('provider');
 
@@ -175,7 +175,7 @@ class GenerationTest extends TestCase
     {
         Http::fake();
 
-        $this->actingAs(User::factory()->create())->post(route('generations.store'), [
+        $this->actingAs(User::factory()->withCredits()->create())->post(route('generations.store'), [
             'prompt' => '',
             'size' => '256x256',
             'quality' => 'ultra',
@@ -190,7 +190,7 @@ class GenerationTest extends TestCase
     {
         $this->fakePixelForge($this->error('overloaded', 503));
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->withCredits()->create())
             ->post(route('generations.store'), self::VALID)
             ->assertRedirect();
 
@@ -204,7 +204,7 @@ class GenerationTest extends TestCase
 
     public function test_try_again_resubmits_with_the_same_reference(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->withCredits()->create();
         Http::fake([
             'pf.test/v1/pricing' => Http::response(PixelForge::FALLBACK_PRICING),
             'pf.test/v1/generations' => Http::sequence()
@@ -230,7 +230,7 @@ class GenerationTest extends TestCase
 
     public function test_try_again_is_a_no_op_once_accepted(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->withCredits()->create();
         $this->fakePixelForge($this->accepted());
         $this->actingAs($user)->post(route('generations.store'), self::VALID);
 
@@ -243,7 +243,7 @@ class GenerationTest extends TestCase
     {
         $this->fakePixelForge($this->error('content_policy_violation', 400));
 
-        $this->actingAs(User::factory()->create())->post(route('generations.store'), [
+        $this->actingAs(User::factory()->withCredits()->create())->post(route('generations.store'), [
             ...self::VALID, 'prompt' => 'something [blocked]',
         ]);
 
@@ -255,7 +255,7 @@ class GenerationTest extends TestCase
 
     public function test_show_page_polls_stale_generation_and_records_actual_cost(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->withCredits()->create();
         $log = $this->inFlightLog($user);
 
         Http::fake(['pf.test/v1/generations/gen_123' => Http::response(self::generation(self::succeeded()))]);
@@ -275,7 +275,7 @@ class GenerationTest extends TestCase
 
     public function test_history_lists_generations_and_syncs_in_flight_ones(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->withCredits()->create();
         $this->inFlightLog($user);
 
         Http::fake(['pf.test/v1/generations/gen_123' => Http::response(self::generation(self::succeeded()))]);
@@ -294,8 +294,8 @@ class GenerationTest extends TestCase
 
     public function test_users_cannot_see_or_retry_others_generations(): void
     {
-        $log = $this->inFlightLog(User::factory()->create());
-        $intruder = User::factory()->create();
+        $log = $this->inFlightLog(User::factory()->withCredits()->create());
+        $intruder = User::factory()->withCredits()->create();
         Http::fake();
 
         $this->actingAs($intruder)->get(route('generations.show', $log))->assertNotFound();

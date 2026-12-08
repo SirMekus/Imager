@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
-import { ImagePlus, Info, Plus, Sparkles, X } from '@lucide/vue';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { ImagePlus, Info, Plus, Sparkles, Wallet, X } from '@lucide/vue';
 import { watchDebounced } from '@vueuse/core';
 import { computed, onMounted, ref } from 'vue';
 import Heading from '@/components/Heading.vue';
@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { formatMoney, formatMoneyRange } from '@/lib/money';
 import { cn } from '@/lib/utils';
+import { index as credits } from '@/routes/credits';
 import { create, estimate, store } from '@/routes/generations';
 import type { Estimate } from '@/types/generations';
 
@@ -130,7 +131,31 @@ function referenceError(i: number): string | undefined {
     ];
 }
 
+const page = usePage();
+
+// The maximum price is held while an image runs, so it must fit in what's available.
+const shortfall = computed(() => {
+    const c = page.props.credits;
+
+    if (!c || !quote.value || quote.value.currency !== c.currency) {
+        return 0;
+    }
+
+    return Math.max(0, quote.value.max - c.available);
+});
+
+const canAfford = computed(() => shortfall.value === 0);
+
+// Set by the server if the balance changed between the quote and the submit.
+const creditsError = computed(
+    () => (form.errors as Record<string, string | undefined>).credits,
+);
+
 function submit() {
+    if (!canAfford.value) {
+        return;
+    }
+
     form.submit(store());
 }
 </script>
@@ -360,10 +385,48 @@ function submit() {
                         </span>
                     </p>
 
+                    <div
+                        v-if="!canAfford || creditsError"
+                        class="mt-5 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm"
+                        role="alert"
+                        data-test="insufficient-credits"
+                    >
+                        <p>
+                            {{
+                                creditsError ??
+                                'You need more credits for this image.'
+                            }}
+                        </p>
+                        <p
+                            v-if="page.props.credits"
+                            class="mt-1 text-xs text-muted-foreground"
+                        >
+                            Available:
+                            {{
+                                formatMoney(
+                                    page.props.credits.available,
+                                    page.props.credits.currency,
+                                )
+                            }}
+                        </p>
+                        <Button
+                            as-child
+                            size="sm"
+                            variant="outline"
+                            class="mt-2"
+                        >
+                            <Link :href="credits()"
+                                ><Wallet /> Buy credits</Link
+                            >
+                        </Button>
+                    </div>
+
                     <Button
                         type="submit"
                         class="mt-5 w-full"
-                        :disabled="form.processing || !form.prompt.trim()"
+                        :disabled="
+                            form.processing || !form.prompt.trim() || !canAfford
+                        "
                     >
                         <Spinner v-if="form.processing" />
                         <Sparkles v-else />

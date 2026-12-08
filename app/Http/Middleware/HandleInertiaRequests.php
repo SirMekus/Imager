@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Credits;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -40,7 +41,14 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'auth' => [
                 'user' => $request->user(),
+                'can' => [
+                    'viewAdminReport' => (bool) $request->user()?->can('view-admin-report'),
+                ],
             ],
+            // Balance, reserved and available credits (nano USD), for signed-in users.
+            'credits' => fn () => $request->user()
+                ? app(Credits::class)->summary($request->user())
+                : null,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

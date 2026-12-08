@@ -33,6 +33,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * @property int $estimated_cost
  * @property int|null $provider_cost
  * @property int|null $actual_cost
+ * @property int $reserved_cost
  * @property Currency $currency
  * @property array<string, int>|null $usage
  * @property array{code?:string, message?:string}|null $error
@@ -71,6 +72,7 @@ class ImageLog extends Model implements HasMedia
             'estimated_cost' => 'integer',
             'provider_cost' => 'integer',
             'actual_cost' => 'integer',
+            'reserved_cost' => 'integer',
             'image_expires_at' => 'datetime',
             'started_at' => 'datetime',
             'completed_at' => 'datetime',
