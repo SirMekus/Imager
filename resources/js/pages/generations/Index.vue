@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, usePoll } from '@inertiajs/vue3';
-import { Sparkles } from '@lucide/vue';
+import { Paintbrush, Palette } from '@lucide/vue';
 import { watch } from 'vue';
 import GenerationPreview from '@/components/generations/GenerationPreview.vue';
 import StatusBadge from '@/components/generations/StatusBadge.vue';
@@ -65,7 +65,7 @@ watch(
                     </div>
                 </div>
                 <Button as-child>
-                    <Link :href="create()"><Sparkles /> New image</Link>
+                    <Link :href="create()"><Paintbrush /> New image</Link>
                 </Button>
             </div>
         </div>
@@ -74,7 +74,7 @@ watch(
             v-if="generations.data.length === 0"
             class="flex flex-col items-center gap-3 rounded-xl border border-dashed p-12 text-center"
         >
-            <Sparkles class="size-8 text-muted-foreground" />
+            <Palette class="size-8 text-muted-foreground" />
             <p class="font-medium">No generations yet</p>
             <p class="text-sm text-muted-foreground">
                 Your images and what they cost will show up here.

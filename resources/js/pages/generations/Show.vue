@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Form, Head, Link, usePoll } from '@inertiajs/vue3';
-import { ArrowLeft, ExternalLink, RotateCcw, Sparkles } from '@lucide/vue';
+import { ArrowLeft, ExternalLink, RotateCcw, Paintbrush } from '@lucide/vue';
 import { computed, watch } from 'vue';
 import GenerationPreview from '@/components/generations/GenerationPreview.vue';
 import StatusBadge from '@/components/generations/StatusBadge.vue';
@@ -166,7 +166,7 @@ watch(
                 </dl>
 
                 <Button as-child variant="outline" class="w-full">
-                    <Link :href="create()"><Sparkles /> New image</Link>
+                    <Link :href="create()"><Paintbrush /> New image</Link>
                 </Button>
             </aside>
         </div>

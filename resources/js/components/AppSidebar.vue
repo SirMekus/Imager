@@ -5,7 +5,7 @@ import {
     ChartColumn,
     FolderGit2,
     History,
-    Sparkles,
+    Paintbrush,
     Wallet,
 } from '@lucide/vue';
 import { computed } from 'vue';
@@ -37,7 +37,7 @@ const mainNavItems = computed<NavItem[]>(() =>
     isAdmin.value
         ? [{ title: 'Admin report', href: report(), icon: ChartColumn }]
         : [
-              { title: 'Generate', href: create(), icon: Sparkles },
+              { title: 'Generate', href: create(), icon: Paintbrush },
               { title: 'History', href: index(), icon: History },
               { title: 'Credits', href: credits(), icon: Wallet },
           ],
