@@ -17,7 +17,7 @@ enum Currency: string
         return match ($this) {
             self::NGN => '₦',
             self::USD => '$',
-            default => '₦'
+            default => '$'
         };
     }
 }

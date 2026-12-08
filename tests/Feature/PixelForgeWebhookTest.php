@@ -5,11 +5,16 @@ namespace Tests\Feature;
 use App\Data\GenerationResult;
 use App\Enums\ImageProvider;
 use App\Enums\ImageStatus;
+use App\Events\WebhookEvent as WebhookReceived;
+use App\Listeners\WebhookEventListener;
 use App\Models\ImageLog;
 use App\Models\User;
 use App\Models\WebhookEvent;
 use App\Services\GenerationService;
+use Illuminate\Events\CallQueuedListener;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -62,7 +67,7 @@ class PixelForgeWebhookTest extends TestCase
         $t = $timestamp ?? time();
         $sig = hash_hmac('sha256', $t.'.'.$body, $secret ?? self::SECRET);
 
-        return $this->call('POST', '/payment/webhook/pixel-forge', [], [], [], [
+        return $this->call('POST', '/webhook/pixel-forge', [], [], [], [
             'CONTENT_TYPE' => 'application/json',
             'HTTP_PIXELFORGE_SIGNATURE' => "t={$t},v1={$sig}",
             'HTTP_PIXELFORGE_EVENT_ID' => $event['id'],
@@ -85,12 +90,12 @@ class PixelForgeWebhookTest extends TestCase
 
     public function test_rejects_missing_signature(): void
     {
-        $this->postJson('/payment/webhook/pixel-forge', $this->event('evt_1', 'ping'))->assertStatus(400);
+        $this->postJson('/webhook/pixel-forge', $this->event('evt_1', 'ping'))->assertStatus(400);
     }
 
     public function test_succeeded_records_actual_cost_and_image(): void
     {
-        $this->send($this->event('evt_1', 'generation.succeeded', $this->succeeded()))->assertNoContent();
+        $this->send($this->event('evt_1', 'generation.succeeded', $this->succeeded()))->assertOk();
 
         $log = $this->log->fresh();
         $this->assertSame(ImageStatus::SUCCEEDED, $log->status);
@@ -103,8 +108,8 @@ class PixelForgeWebhookTest extends TestCase
     public function test_duplicate_delivery_is_recorded_once(): void
     {
         $event = $this->event('evt_1', 'generation.succeeded', $this->succeeded());
-        $this->send($event)->assertNoContent();
-        $this->send($event)->assertNoContent();
+        $this->send($event)->assertOk();
+        $this->send($event)->assertOk();
 
         $this->assertDatabaseCount('webhook_events', 1);
         $this->assertSame(211_350_000, $this->log->fresh()->actual_cost);
@@ -112,20 +117,20 @@ class PixelForgeWebhookTest extends TestCase
 
     public function test_terminal_state_is_never_recosted_by_a_different_event(): void
     {
-        $this->send($this->event('evt_1', 'generation.succeeded', $this->succeeded()))->assertNoContent();
+        $this->send($this->event('evt_1', 'generation.succeeded', $this->succeeded()))->assertOk();
 
         // A second, distinct succeeded event (e.g. dashboard resend) with different usage.
         $other = $this->succeeded();
         $other['usage']['reasoning_tokens'] = 9999;
-        $this->send($this->event('evt_2', 'generation.succeeded', $other))->assertNoContent();
+        $this->send($this->event('evt_2', 'generation.succeeded', $other))->assertOk();
 
         $this->assertSame(211_350_000, $this->log->fresh()->actual_cost);
     }
 
     public function test_out_of_order_events_do_not_regress_status(): void
     {
-        $this->send($this->event('evt_2', 'generation.succeeded', $this->succeeded()))->assertNoContent();
-        $this->send($this->event('evt_1', 'generation.processing', ['status' => 'processing', 'started_at' => '2026-12-08T10:00:02Z']))->assertNoContent();
+        $this->send($this->event('evt_2', 'generation.succeeded', $this->succeeded()))->assertOk();
+        $this->send($this->event('evt_1', 'generation.processing', ['status' => 'processing', 'started_at' => '2026-12-08T10:00:02Z']))->assertOk();
 
         $log = $this->log->fresh();
         $this->assertSame(ImageStatus::SUCCEEDED, $log->status);
@@ -136,8 +141,8 @@ class PixelForgeWebhookTest extends TestCase
     {
         $this->send($this->event('evt_1', 'generation.failed', [
             'status' => 'failed', 'error' => ['code' => 'generation_failed', 'message' => 'No image'],
-        ]))->assertNoContent();
-        $this->send($this->event('evt_2', 'generation.succeeded', $this->succeeded()))->assertNoContent();
+        ]))->assertOk();
+        $this->send($this->event('evt_2', 'generation.succeeded', $this->succeeded()))->assertOk();
 
         $log = $this->log->fresh();
         $this->assertSame(ImageStatus::FAILED, $log->status);
@@ -148,7 +153,7 @@ class PixelForgeWebhookTest extends TestCase
 
     public function test_processing_moves_queued_forward(): void
     {
-        $this->send($this->event('evt_1', 'generation.processing', ['status' => 'processing']))->assertNoContent();
+        $this->send($this->event('evt_1', 'generation.processing', ['status' => 'processing']))->assertOk();
 
         $this->assertSame(ImageStatus::PROCESSING, $this->log->fresh()->status);
         $this->assertNull($this->log->fresh()->actual_cost);
@@ -156,12 +161,12 @@ class PixelForgeWebhookTest extends TestCase
 
     public function test_ping_and_unknown_generations_are_acknowledged(): void
     {
-        $this->send(['id' => 'evt_ping', 'object' => 'event', 'type' => 'ping', 'data' => []])->assertNoContent();
+        $this->send(['id' => 'evt_ping', 'object' => 'event', 'type' => 'ping', 'data' => []])->assertOk();
 
         $unknown = $this->event('evt_9', 'generation.succeeded', $this->succeeded());
         $unknown['data']['object']['metadata'] = [];
         $unknown['data']['object']['id'] = 'gen_other';
-        $this->send($unknown)->assertNoContent();
+        $this->send($unknown)->assertOk();
 
         $this->assertSame(2, WebhookEvent::count());
         $this->assertSame(ImageStatus::PENDING, $this->log->fresh()->status);
@@ -170,25 +175,65 @@ class PixelForgeWebhookTest extends TestCase
     public function test_webhook_is_not_subject_to_csrf_or_session(): void
     {
         $response = $this->send($this->event('evt_1', 'generation.processing', ['status' => 'processing']));
-        $response->assertNoContent();
+        $response->assertOk();
         $this->assertEmpty($response->headers->getCookies());
     }
 
     public function test_unknown_gateway_is_not_found(): void
     {
-        $this->call('POST', '/payment/webhook/nope', [], [], [], ['CONTENT_TYPE' => 'application/json'], '{}')
+        $this->call('POST', '/webhook/nope', [], [], [], ['CONTENT_TYPE' => 'application/json'], '{}')
             ->assertNotFound();
     }
 
     public function test_webhook_arriving_before_submit_response_is_kept(): void
     {
         // Webhook moves the pending log forward before our POST returned...
-        $this->send($this->event('evt_1', 'generation.processing', ['status' => 'processing']))->assertNoContent();
+        $this->send($this->event('evt_1', 'generation.processing', ['status' => 'processing']))->assertOk();
 
         // ...then the (older) queued submit response is applied: no regression.
         $service = app(GenerationService::class);
         $service->apply($this->log, new GenerationResult('gen_123', ImageStatus::QUEUED, 'ref-1'));
 
         $this->assertSame(ImageStatus::PROCESSING, $this->log->fresh()->status);
+    }
+
+    public function test_controller_only_dispatches_and_acknowledges(): void
+    {
+        Event::fake([WebhookReceived::class]);
+
+        $this->send($this->event('evt_1', 'generation.succeeded', $this->succeeded()))
+            ->assertOk();
+
+        Event::assertDispatched(WebhookReceived::class, fn (WebhookReceived $e) => $e->gateway === 'pixel-forge'
+            && $e->payload['id'] === 'evt_1');
+        // Nothing processed inline.
+        $this->assertDatabaseCount('webhook_events', 0);
+        $this->assertSame(ImageStatus::PENDING, $this->log->fresh()->status);
+    }
+
+    public function test_listener_is_queued(): void
+    {
+        Queue::fake();
+
+        $this->send($this->event('evt_1', 'generation.processing', ['status' => 'processing']))->assertOk();
+
+        Queue::assertPushed(CallQueuedListener::class, fn (CallQueuedListener $job) => $job->class === WebhookEventListener::class);
+    }
+
+    public function test_bad_signature_is_never_queued(): void
+    {
+        Event::fake([WebhookReceived::class]);
+
+        $this->send($this->event('evt_1', 'generation.processing', ['status' => 'processing']), 'whsec_wrong')
+            ->assertStatus(400);
+
+        Event::assertNotDispatched(WebhookReceived::class);
+    }
+
+    public function test_malformed_payload_is_dropped_without_retrying(): void
+    {
+        $this->send(['type' => 'generation.succeeded'] + ['id' => null])->assertOk();
+
+        $this->assertDatabaseCount('webhook_events', 0);
     }
 }

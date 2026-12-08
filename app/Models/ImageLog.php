@@ -96,30 +96,4 @@ class ImageLog extends Model implements HasMedia
     {
         return $this->status === ImageStatus::PENDING;
     }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public function toFrontend(): array
-    {
-        return [
-            'id' => $this->id,
-            'reference' => $this->reference,
-            'prompt' => $this->prompt,
-            'size' => $this->size,
-            'quality' => $this->quality->value,
-            'reference_images' => $this->reference_url ?? [],
-            'provider' => $this->provider->value,
-            'status' => $this->status->value,
-            'can_retry' => $this->canRetry(),
-            'estimated_cost_min' => $this->estimated_cost_min,
-            'estimated_cost' => $this->estimated_cost,
-            'actual_cost' => $this->actual_cost,
-            'image_url' => $this->image,
-            'image_expired' => $this->image_expires_at?->isPast() ?? false,
-            'error' => $this->error['message'] ?? null,
-            'created_at' => $this->created_at->toIso8601String(),
-            'completed_at' => $this->completed_at?->toIso8601String(),
-        ];
-    }
 }

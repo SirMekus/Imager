@@ -4,21 +4,25 @@ declare(strict_types=1);
 
 namespace App\Interfaces;
 
-use App\Data\ProviderEvent;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 interface WebhookHandler
 {
     /**
+     * Check the request is authentic. Runs synchronously in the controller,
+     * since signatures cover the raw body and headers.
+     *
      * @throws HttpException when the request is not authentic
      */
     public function verify(Request $request): void;
 
     /**
-     * Parse a verified webhook into a normalised event.
+     * Process a verified webhook payload. Runs on the queue; must be safe to
+     * call more than once with the same payload (providers retry and
+     * duplicate deliveries).
      *
-     * @throws HttpException when the payload is malformed
+     * @param  array<string, mixed>  $payload
      */
-    public function parse(Request $request): ProviderEvent;
+    public function handleWebhook(array $payload): void;
 }

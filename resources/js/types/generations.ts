@@ -33,11 +33,19 @@ export type Generation = {
     completed_at: string | null;
 };
 
+/** A Laravel paginated resource collection. */
 export type Paginated<T> = {
     data: T[];
-    current_page: number;
-    last_page: number;
-    total: number;
-    prev_page_url: string | null;
-    next_page_url: string | null;
+    links: {
+        first: string | null;
+        last: string | null;
+        prev: string | null;
+        next: string | null;
+    };
+    meta: {
+        current_page: number;
+        last_page: number;
+        per_page: number;
+        total: number;
+    };
 };

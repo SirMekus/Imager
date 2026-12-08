@@ -8,10 +8,12 @@ use App\Data\CostEstimate;
 use App\Data\GenerationResult;
 use App\Data\ImagePrompt;
 use App\Data\ProviderEvent;
+use App\Enums\ImageProvider;
 use App\Enums\ImageStatus;
 use App\Exceptions\ImageGenerationException;
 use App\Interfaces\ImageGenerator;
 use App\Interfaces\WebhookHandler;
+use App\Services\GenerationService;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
@@ -201,19 +203,27 @@ class PixelForge implements ImageGenerator, WebhookHandler
         throw new HttpException(400, 'Invalid signature.');
     }
 
-    public function parse(Request $request): ProviderEvent
+    /**
+     * Pixelforge events: generation.processing|succeeded|failed carry the full
+     * generation object; ping carries nothing we act on.
+     */
+    public function handleWebhook(array $payload): void
     {
-        $event = json_decode($request->getContent(), true);
-        if (! is_array($event) || ! is_string($event['id'] ?? null) || ! is_string($event['type'] ?? null)) {
-            throw new HttpException(400, 'Malformed event.');
+        if (! is_string($payload['id'] ?? null) || ! is_string($payload['type'] ?? null)) {
+            Log::warning('Malformed Pixelforge webhook ignored', ['payload' => $payload]);
+
+            return; // retrying won't fix a malformed payload
         }
 
-        $object = $event['data']['object'] ?? null;
-        $generation = str_starts_with($event['type'], 'generation.') && is_array($object) && is_string($object['id'] ?? null)
+        $object = $payload['data']['object'] ?? null;
+        $generation = str_starts_with($payload['type'], 'generation.') && is_array($object) && is_string($object['id'] ?? null)
             ? $this->toResult($object)
-            : null; // e.g. "ping"
+            : null;
 
-        return new ProviderEvent($event['id'], $event['type'], $generation, $event);
+        app(GenerationService::class)->recordWebhook(
+            ImageProvider::PIXEL_FORGE,
+            new ProviderEvent($payload['id'], $payload['type'], $generation, $payload),
+        );
     }
 
     /*

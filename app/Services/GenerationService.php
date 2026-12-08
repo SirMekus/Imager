@@ -6,12 +6,14 @@ namespace App\Services;
 
 use App\Data\GenerationResult;
 use App\Data\ImagePrompt;
+use App\Data\ProviderEvent;
 use App\Enums\ImageProvider;
 use App\Enums\ImageStatus;
 use App\Exceptions\ImageGenerationException;
 use App\Factory\ImageMaker;
 use App\Models\ImageLog;
 use App\Models\User;
+use App\Models\WebhookEvent;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -167,6 +169,47 @@ class GenerationService
         }
 
         return $this->apply($log, $result);
+    }
+
+    /**
+     * Record a provider webhook exactly once and apply it.
+     *
+     * The event row and the state change share a transaction: if applying
+     * fails, the row rolls back and the queued retry processes it normally.
+     * A duplicate delivery inserts nothing and is a no-op.
+     */
+    public function recordWebhook(ImageProvider $provider, ProviderEvent $event): void
+    {
+        DB::transaction(function () use ($provider, $event) {
+            $inserted = WebhookEvent::query()->insertOrIgnore([
+                'provider' => $provider->value,
+                'event_id' => $event->id,
+                'type' => $event->type,
+                'generation_id' => $event->generation?->providerId,
+                'payload' => json_encode($event->payload),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            if ($inserted === 0) {
+                Log::info('Duplicate webhook ignored', ['provider' => $provider->value, 'event' => $event->id]);
+
+                return;
+            }
+
+            if ($event->generation === null) {
+                return; // e.g. ping
+            }
+
+            $log = $this->findFor($provider, $event->generation);
+            if ($log === null) {
+                Log::warning('Webhook for unknown generation', ['provider' => $provider->value, 'generation' => $event->generation->providerId]);
+
+                return;
+            }
+
+            $this->apply($log, $event->generation);
+        });
     }
 
     /**

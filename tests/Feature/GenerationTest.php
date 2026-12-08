@@ -259,7 +259,8 @@ class GenerationTest extends TestCase
                 ->component('generations/Show')
                 ->where('generation.status', 'succeeded')
                 ->where('generation.actual_cost', 211_350_000)
-                ->where('generation.can_retry', false));
+                ->where('generation.can_retry', false)
+                ->missing('generation.data'));
 
         $this->assertSame(169_080_000, $log->fresh()->provider_cost);
     }
@@ -276,6 +277,9 @@ class GenerationTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->component('generations/Index')
                 ->where('generations.data.0.status', 'succeeded')
+                ->where('generations.meta.current_page', 1)
+                ->where('generations.meta.total', 1)
+                ->has('generations.links.next')
                 ->where('hasInFlight', false)
                 ->where('totals.spent', 211_350_000));
     }

@@ -8,6 +8,7 @@ use App\Enums\ImageStatus;
 use App\Exceptions\ImageGenerationException;
 use App\Http\Requests\EstimateRequest;
 use App\Http\Requests\ImageRequest;
+use App\Http\Resources\ImageResource;
 use App\Models\ImageLog;
 use App\Services\GenerationService;
 use Illuminate\Http\JsonResponse;
@@ -39,8 +40,7 @@ class ImageController extends Controller
         $this->syncStale($user->imageLogs()->inFlight()->get());
 
         return Inertia::render('generations/Index', [
-            'generations' => $user->imageLogs()->latest('id')->paginate(12)
-                ->through(fn (ImageLog $log) => $log->toFrontend()),
+            'generations' => ImageResource::collection($user->imageLogs()->latest('id')->paginate(12)),
             'hasInFlight' => $user->imageLogs()->inFlight()->exists(),
             'totals' => ['spent' => (int) $user->imageLogs()->sum('actual_cost')],
         ]);
@@ -99,7 +99,7 @@ class ImageController extends Controller
         $this->syncStale([$imageLog]);
 
         return Inertia::render('generations/Show', [
-            'generation' => $imageLog->refresh()->toFrontend(),
+            'generation' => new ImageResource($imageLog->refresh()),
         ]);
     }
 
