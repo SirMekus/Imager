@@ -72,8 +72,41 @@ class AdminReportTest extends TestCase
 
         $this->actingAs(User::factory()->create())->get(route('credits.index'))
             ->assertInertia(fn ($page) => $page->where('auth.can.viewAdminReport', false));
-        $this->actingAs(User::factory()->admin()->create())->get(route('credits.index'))
-            ->assertInertia(fn ($page) => $page->where('auth.can.viewAdminReport', true));
+        $this->actingAs(User::factory()->admin()->create())->get(route('admin.report'))
+            ->assertInertia(fn ($page) => $page
+                ->where('auth.can.viewAdminReport', true)
+                ->where('credits', null));
+    }
+
+    public function test_dashboard_sends_each_role_to_its_home(): void
+    {
+        $this->actingAs(User::factory()->create())->get(route('dashboard'))
+            ->assertRedirect(route('generations.create'));
+        $this->actingAs(User::factory()->admin()->create())->get(route('dashboard'))
+            ->assertRedirect(route('admin.report'));
+    }
+
+    public function test_admins_only_get_the_report(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $log = $this->log(User::factory()->create(), '2026-12-08 10:00:00', 1);
+
+        foreach ([
+            route('generations.create'),
+            route('generations.index'),
+            route('generations.show', $log),
+            route('credits.index'),
+        ] as $url) {
+            $this->actingAs($admin)->get($url)->assertRedirect(route('admin.report'));
+        }
+
+        $this->actingAs($admin)->post(route('generations.store'), ['prompt' => 'x'])->assertRedirect(route('admin.report'));
+        $this->actingAs($admin)->post(route('credits.store'), ['amount' => '5'])->assertRedirect(route('admin.report'));
+        $this->actingAs($admin)->postJson(route('generations.estimate'), [])->assertForbidden();
+
+        $this->assertSame(1, ImageLog::count());
+        $this->assertSame(0, $admin->creditTransactions()->count());
+        $this->actingAs($admin)->get(route('profile.edit'))->assertOk();
     }
 
     public function test_report_totals_per_day_and_per_user_and_reconciles_with_provider_usage(): void

@@ -30,26 +30,18 @@ import type { NavItem } from '@/types';
 
 const page = usePage();
 
-const mainNavItems = computed<NavItem[]>(() => [
-    {
-        title: 'Generate',
-        href: create(),
-        icon: Sparkles,
-    },
-    {
-        title: 'History',
-        href: index(),
-        icon: History,
-    },
-    {
-        title: 'Credits',
-        href: credits(),
-        icon: Wallet,
-    },
-    ...(page.props.auth.can?.viewAdminReport
+const isAdmin = computed(() => page.props.auth.can?.viewAdminReport === true);
+
+// Admins only use the report; everyone else gets the image app.
+const mainNavItems = computed<NavItem[]>(() =>
+    isAdmin.value
         ? [{ title: 'Admin report', href: report(), icon: ChartColumn }]
-        : []),
-]);
+        : [
+              { title: 'Generate', href: create(), icon: Sparkles },
+              { title: 'History', href: index(), icon: History },
+              { title: 'Credits', href: credits(), icon: Wallet },
+          ],
+);
 
 const available = computed(() => {
     const c = page.props.credits;
@@ -59,13 +51,13 @@ const available = computed(() => {
 
 const footerNavItems: NavItem[] = [
     {
-        title: 'Repository',
-        href: 'https://github.com/laravel/vue-starter-kit',
+        title: 'My Portfolio',
+        href: 'https://emmy-boy.vercel.app/',
         icon: FolderGit2,
     },
     {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#vue',
+        title: 'My Github',
+        href: 'https://github.com/SirMekus',
         icon: BookOpen,
     },
 ];
@@ -77,7 +69,7 @@ const footerNavItems: NavItem[] = [
             <SidebarMenu>
                 <SidebarMenuItem>
                     <SidebarMenuButton size="lg" as-child>
-                        <Link :href="create()">
+                        <Link :href="isAdmin ? report() : create()">
                             <AppLogo />
                         </Link>
                     </SidebarMenuButton>

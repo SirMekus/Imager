@@ -46,7 +46,8 @@ class HandleInertiaRequests extends Middleware
                 ],
             ],
             // Balance, reserved and available credits (nano USD), for signed-in users.
-            'credits' => fn () => $request->user()
+            // Admins don't generate, so they have no balance to show.
+            'credits' => fn () => $request->user() && ! $request->user()->isAdmin()
                 ? app(Credits::class)->summary($request->user())
                 : null,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
