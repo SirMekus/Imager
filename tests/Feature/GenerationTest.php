@@ -10,6 +10,7 @@ use App\Factory\ImageMaker;
 use App\Models\ImageLog;
 use App\Models\User;
 use App\Repositories\PixelForge;
+use App\Services\GenerationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -253,43 +254,51 @@ class GenerationTest extends TestCase
         $this->assertSame(0, $log->actual_cost);
     }
 
-    public function test_show_page_polls_stale_generation_and_records_actual_cost(): void
+    public function test_show_page_reads_the_record_and_never_calls_the_provider(): void
     {
         $user = User::factory()->withCredits()->create();
         $log = $this->inFlightLog($user);
-
         Http::fake(['pf.test/v1/generations/gen_123' => Http::response(self::generation(self::succeeded()))]);
 
         $this->actingAs($user)->get(route('generations.show', $log))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('generations/Show')
+                ->where('generation.status', 'processing')
+                ->where('generation.actual_cost', null)
+                ->missing('generation.data'));
+        Http::assertNothingSent();
+
+        // The webhook (or the generations:sync fallback) updates the record;
+        // the page's next reload shows it.
+        app(GenerationService::class)->sync($log);
+
+        $this->actingAs($user)->get(route('generations.show', $log))
+            ->assertInertia(fn ($page) => $page
                 ->where('generation.status', 'succeeded')
                 ->where('generation.actual_cost', 211_350_000)
                 ->where('generation.currency', 'USD')
-                ->where('generation.can_retry', false)
-                ->missing('generation.data'));
-
-        $this->assertSame(169_080_000, $log->fresh()->provider_cost);
+                ->where('generation.can_retry', false));
+        Http::assertSentCount(2); // the sync's fetch and the image download; none from the pages
     }
 
-    public function test_history_lists_generations_and_syncs_in_flight_ones(): void
+    public function test_history_lists_generations_from_the_records_only(): void
     {
         $user = User::factory()->withCredits()->create();
         $this->inFlightLog($user);
-
-        Http::fake(['pf.test/v1/generations/gen_123' => Http::response(self::generation(self::succeeded()))]);
+        Http::fake();
 
         $this->actingAs($user)->get(route('generations.index'))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('generations/Index')
-                ->where('generations.data.0.status', 'succeeded')
+                ->where('generations.data.0.status', 'processing')
                 ->where('generations.meta.current_page', 1)
                 ->where('generations.meta.total', 1)
                 ->has('generations.links.next')
-                ->where('hasInFlight', false)
-                ->where('totals.spent', [['currency' => 'USD', 'amount' => 211_350_000]]));
+                ->where('hasInFlight', true)
+                ->where('totals.spent', []));
+        Http::assertNothingSent();
     }
 
     public function test_users_cannot_see_or_retry_others_generations(): void

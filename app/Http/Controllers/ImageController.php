@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Enums\ImageProvider;
 use App\Enums\ImageQuality;
-use App\Enums\ImageStatus;
 use App\Exceptions\ImageGenerationException;
 use App\Exceptions\InsufficientCreditsException;
 use App\Http\Requests\EstimateRequest;
@@ -15,31 +14,25 @@ use App\Services\GenerationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
-use Throwable;
 
 class ImageController extends Controller
 {
     /** Used when a request doesn't name a provider. */
     private const DEFAULT_PROVIDER = ImageProvider::PIXEL_FORGE;
 
-    /** In-flight generations not updated for this long get polled when viewed. */
-    private const SYNC_AFTER_SECONDS = 10;
-
     public function __construct(private readonly GenerationService $generations) {}
 
     /**
-     * Generation history with live status.
+     * Generation history. Statuses come from our own records, which webhooks
+     * (and the generations:sync fallback) keep up to date; viewing a page
+     * never calls the provider.
      */
     public function index(Request $request): Response
     {
         $user = $request->user();
-
-        $this->syncStale($user->imageLogs()->inFlight()->get());
 
         return Inertia::render('generations/Index', [
             'generations' => ImageResource::collection($user->imageLogs()->with('media')->latest('id')->paginate(12)),
@@ -105,14 +98,13 @@ class ImageController extends Controller
     }
 
     /**
-     * Summary of one generation, with live status.
+     * Summary of one generation, read from our own record. The page reloads
+     * it while in flight, so a webhook's update shows up without a refresh.
      */
-    public function show(Request $request, ImageLog $imageLog): Response
+    public function show(ImageLog $imageLog): Response
     {
-        $this->syncStale([$imageLog]);
-
         return Inertia::render('generations/Show', [
-            'generation' => new ImageResource($imageLog->refresh()),
+            'generation' => new ImageResource($imageLog),
         ]);
     }
 
@@ -137,34 +129,5 @@ class ImageController extends Controller
         $value = $request->validated('provider') ?? self::DEFAULT_PROVIDER->value;
 
         return ImageProvider::from($value);
-    }
-
-    /**
-     * Poll the provider for in-flight generations that haven't been updated
-     * recently. Webhooks are the primary channel; this covers missed or
-     * undeliverable ones (Pixelforge cannot deliver to localhost, for example).
-     *
-     * @param  iterable<ImageLog>  $logs
-     */
-    private function syncStale(iterable $logs): void
-    {
-        foreach ($logs as $log) {
-            if (! $log->image_tag || ! in_array($log->status, ImageStatus::inFlight(), true)) {
-                continue;
-            }
-            $last = $log->last_synced_at ?? $log->updated_at;
-            if ($last && $last->diffInSeconds(now()) < self::SYNC_AFTER_SECONDS) {
-                continue;
-            }
-            // Throttle across concurrent requests/tabs.
-            if (! Cache::add('generation-sync:'.$log->id, true, self::SYNC_AFTER_SECONDS)) {
-                continue;
-            }
-            try {
-                $this->generations->sync($log);
-            } catch (Throwable $e) {
-                Log::warning('Generation sync failed', ['log' => $log->id, 'error' => $e->getMessage()]);
-            }
-        }
     }
 }

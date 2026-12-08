@@ -25,7 +25,8 @@ defineOptions({
 
 const g = computed(() => props.generation);
 
-// Live status while the provider is working on it.
+// While in flight, re-read our record (not the provider) so a webhook's
+// update appears without a refresh.
 const { start, stop } = usePoll(
     3000,
     { only: ['generation'] },
