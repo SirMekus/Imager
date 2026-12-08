@@ -6,7 +6,7 @@ Built with Laravel 13, Inertia and Vue 3.
 
 ## Requirements
 
-- PHP 8.3 or newer, with the `bcmath` extension
+- PHP 8.4.1 or newer, with the `bcmath` extension
 - Composer
 - Node.js 22 and npm
 - A Pixelforge API key and webhook signing secret
