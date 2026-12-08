@@ -7,7 +7,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * An ImageLog as the front end sees it. Money fields are integer nanodollars.
+ * An ImageLog as the front end sees it. Money fields are integer nano units
+ * (1/1_000_000_000) of `currency`.
  *
  * @mixin ImageLog
  */
@@ -38,6 +39,7 @@ class ImageResource extends JsonResource
             'provider' => $this->provider->value,
             'status' => $this->status->value,
             'can_retry' => $this->canRetry(),
+            'currency' => $this->currency->value,
             'estimated_cost_min' => $this->estimated_cost_min,
             'estimated_cost' => $this->estimated_cost,
             'actual_cost' => $this->actual_cost,

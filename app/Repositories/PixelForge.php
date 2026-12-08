@@ -8,6 +8,7 @@ use App\Data\CostEstimate;
 use App\Data\GenerationResult;
 use App\Data\ImagePrompt;
 use App\Data\ProviderEvent;
+use App\Enums\Currency;
 use App\Enums\ImageProvider;
 use App\Enums\ImageStatus;
 use App\Exceptions\ImageGenerationException;
@@ -155,7 +156,12 @@ class PixelForge implements ImageGenerator, WebhookHandler
             ];
         }
 
-        return new CostEstimate($this->cost($min, $pricing['rates']), $this->cost($max, $pricing['rates']), $lines);
+        return new CostEstimate(
+            $this->cost($min, $pricing['rates']),
+            $this->cost($max, $pricing['rates']),
+            Currency::from(strtoupper((string) ($pricing['currency'] ?? 'usd'))),
+            $lines,
+        );
     }
 
     /*
@@ -293,7 +299,7 @@ class PixelForge implements ImageGenerator, WebhookHandler
             $total = bcadd($total, bcdiv(bcmul($tokens, $rate, 12), '1000000', 12), 12);
         }
 
-        return (int) bcadd(bcmul($total, (string) Money::NANO_PER_USD, 3), '0.5', 0);
+        return (int) bcadd(bcmul($total, (string) Money::NANO_PER_UNIT, 3), '0.5', 0);
     }
 
     /**

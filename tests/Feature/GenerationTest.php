@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Data\ImagePrompt;
+use App\Enums\Currency;
 use App\Enums\ImageProvider;
 use App\Enums\ImageStatus;
 use App\Factory\ImageMaker;
@@ -119,6 +120,7 @@ class GenerationTest extends TestCase
             ])
             ->assertOk()
             ->assertJsonPath('max', 467_343_750) // * 1.25
+            ->assertJsonPath('currency', 'USD')
             ->assertJsonCount(4, 'lines');
     }
 
@@ -145,6 +147,7 @@ class GenerationTest extends TestCase
         $log = ImageLog::sole();
         $response->assertRedirect(route('generations.show', $log));
         $this->assertSame(ImageProvider::PIXEL_FORGE, $log->provider); // default applied
+        $this->assertSame(Currency::USD, $log->currency); // from the provider's pricing
         $this->assertSame(ImageStatus::QUEUED, $log->status);
         $this->assertSame('gen_123', $log->image_tag);
         $this->assertSame(['https://example.com/a.png'], $log->reference_url);
@@ -263,6 +266,7 @@ class GenerationTest extends TestCase
                 ->component('generations/Show')
                 ->where('generation.status', 'succeeded')
                 ->where('generation.actual_cost', 211_350_000)
+                ->where('generation.currency', 'USD')
                 ->where('generation.can_retry', false)
                 ->missing('generation.data'));
 
@@ -285,7 +289,7 @@ class GenerationTest extends TestCase
                 ->where('generations.meta.total', 1)
                 ->has('generations.links.next')
                 ->where('hasInFlight', false)
-                ->where('totals.spent', 211_350_000));
+                ->where('totals.spent', [['currency' => 'USD', 'amount' => 211_350_000]]));
     }
 
     public function test_users_cannot_see_or_retry_others_generations(): void

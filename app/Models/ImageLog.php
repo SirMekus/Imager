@@ -16,7 +16,8 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /**
- * One image generation request. Money columns are integer nanodollars.
+ * One image generation request. Money columns are integer nano units
+ * (1/1_000_000_000) of the currency in `currency`.
  *
  * @property int $id
  * @property int $user_id

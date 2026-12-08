@@ -19,7 +19,7 @@ class PixelForgePricingTest extends TestCase
         ], PixelForge::FALLBACK_PRICING['rates']);
 
         $this->assertSame(Money::toNano('0.169080000'), $cost);
-        $this->assertSame('0.169080000', Money::toUsd($cost));
+        $this->assertSame('0.169080000', Money::toDecimal($cost));
     }
 
     public function test_sub_cent_costs_are_exact(): void
@@ -28,7 +28,7 @@ class PixelForgePricingTest extends TestCase
         $this->assertSame(5_000, (new PixelForge)->cost(['input_text_tokens' => 1], PixelForge::FALLBACK_PRICING['rates']));
     }
 
-    public function test_markup_rounds_up_to_the_nanodollar(): void
+    public function test_markup_rounds_up_to_the_nano_unit(): void
     {
         $this->assertSame(211_350_000, Money::applyMarkup(169_080_000, 2500));
         $this->assertSame(2, Money::applyMarkup(1, 2500)); // 1.25 -> 2, never undercharge

@@ -8,7 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { estimateRange, formatWhen, isInFlight } from '@/lib/generations';
-import { formatUsd } from '@/lib/money';
+import { formatMoney } from '@/lib/money';
 import { create, index, show, submit } from '@/routes/generations';
 import type { Generation } from '@/types/generations';
 
@@ -137,7 +137,7 @@ watch(
                                 data-test="actual"
                             >
                                 <template v-if="g.actual_cost !== null">
-                                    {{ formatUsd(g.actual_cost) }}
+                                    {{ formatMoney(g.actual_cost, g.currency) }}
                                     <span
                                         v-if="g.status === 'failed'"
                                         class="block text-xs font-normal text-muted-foreground"

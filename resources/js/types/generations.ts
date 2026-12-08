@@ -5,14 +5,15 @@ export type GenerationStatus =
     | 'succeeded'
     | 'failed';
 
-/** User-facing price range from the server, in nanodollars (markup included). */
+/** User-facing price range from the server, in nano units of `currency` (markup included). */
 export type Estimate = {
     min: number;
     max: number;
+    currency: string;
     lines: { label: string; detail: string; min: number; max: number }[];
 };
 
-/** Money fields are integer nanodollars (1 USD = 1e9). */
+/** Money fields are integer nano units (1/1e9) of `currency`. */
 export type Generation = {
     id: number;
     reference: string;
@@ -23,6 +24,7 @@ export type Generation = {
     provider: string;
     status: GenerationStatus;
     can_retry: boolean;
+    currency: string;
     estimated_cost_min: number;
     estimated_cost: number;
     actual_cost: number | null;
@@ -50,3 +52,5 @@ export type Paginated<T> = {
         total: number;
     };
 };
+
+export type MoneyTotal = { currency: string; amount: number };

@@ -7,14 +7,14 @@ import StatusBadge from '@/components/generations/StatusBadge.vue';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
 import { estimateRange, formatWhen } from '@/lib/generations';
-import { formatUsd } from '@/lib/money';
+import { formatMoney } from '@/lib/money';
 import { create, index, show } from '@/routes/generations';
-import type { Generation, Paginated } from '@/types/generations';
+import type { Generation, MoneyTotal, Paginated } from '@/types/generations';
 
 const props = defineProps<{
     generations: Paginated<Generation>;
     hasInFlight: boolean;
-    totals: { spent: number };
+    totals: { spent: MoneyTotal[] };
 }>();
 
 defineOptions({
@@ -50,8 +50,18 @@ watch(
             <div class="flex items-center gap-4">
                 <div class="text-right text-sm">
                     <div class="text-muted-foreground">Total spent</div>
-                    <div class="font-semibold tabular-nums">
-                        {{ formatUsd(totals.spent) }}
+                    <div
+                        v-for="total in totals.spent"
+                        :key="total.currency"
+                        class="font-semibold tabular-nums"
+                    >
+                        {{ formatMoney(total.amount, total.currency) }}
+                    </div>
+                    <div
+                        v-if="totals.spent.length === 0"
+                        class="font-semibold tabular-nums"
+                    >
+                        —
                     </div>
                 </div>
                 <Button as-child>
@@ -119,7 +129,12 @@ watch(
                                     data-test="actual"
                                 >
                                     <template v-if="g.actual_cost !== null">
-                                        {{ formatUsd(g.actual_cost) }}
+                                        {{
+                                            formatMoney(
+                                                g.actual_cost,
+                                                g.currency,
+                                            )
+                                        }}
                                         <span
                                             v-if="g.status === 'failed'"
                                             class="text-xs font-normal text-muted-foreground"

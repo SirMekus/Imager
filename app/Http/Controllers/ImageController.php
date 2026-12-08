@@ -42,7 +42,17 @@ class ImageController extends Controller
         return Inertia::render('generations/Index', [
             'generations' => ImageResource::collection($user->imageLogs()->with('media')->latest('id')->paginate(12)),
             'hasInFlight' => $user->imageLogs()->inFlight()->exists(),
-            'totals' => ['spent' => (int) $user->imageLogs()->sum('actual_cost')],
+            // One total per currency: amounts in different currencies never add up.
+            'totals' => [
+                'spent' => $user->imageLogs()
+                    ->whereNotNull('actual_cost')
+                    ->selectRaw('currency, SUM(actual_cost) as amount')
+                    ->groupBy('currency')
+                    ->orderBy('currency')
+                    ->get()
+                    ->map(fn ($row) => ['currency' => $row->currency->value, 'amount' => (int) $row->amount])
+                    ->all(),
+            ],
         ]);
     }
 

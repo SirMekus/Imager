@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Data\GenerationResult;
 use App\Data\ImagePrompt;
 use App\Data\ProviderEvent;
+use App\Enums\Currency;
 use App\Enums\ImageProvider;
 use App\Enums\ImageStatus;
 use App\Exceptions\ImageGenerationException;
@@ -31,9 +32,10 @@ class GenerationService
     public function __construct(private readonly Pricing $pricing) {}
 
     /**
-     * User-facing price range (markup included) for a prompt.
+     * User-facing price range (markup included) for a prompt, in nano units
+     * of the provider's currency.
      *
-     * @return array{min:int, max:int, lines: list<array{label:string, detail:string, min:int, max:int}>}
+     * @return array{min:int, max:int, currency:string, lines: list<array{label:string, detail:string, min:int, max:int}>}
      */
     public function estimate(ImageProvider $provider, ImagePrompt $prompt): array
     {
@@ -42,6 +44,7 @@ class GenerationService
         return [
             'min' => $this->pricing->userPrice($estimate->min),
             'max' => $this->pricing->userPrice($estimate->max),
+            'currency' => $estimate->currency->value,
             'lines' => array_map(fn (array $line) => [
                 ...$line,
                 'min' => $this->pricing->userPrice($line['min']),
@@ -69,6 +72,8 @@ class GenerationService
             'status' => ImageStatus::PENDING,
             'estimated_cost_min' => $estimate['min'],
             'estimated_cost' => $estimate['max'],
+            // Costs are recorded in the currency the provider prices in.
+            'currency' => Currency::from($estimate['currency']),
         ]);
     }
 

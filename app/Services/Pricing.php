@@ -8,7 +8,7 @@ use App\Support\Money;
 
 /**
  * What we charge users. Provider-agnostic: providers report their own cost
- * in nanodollars and we add our markup on top.
+ * in nano units of their currency and we add our markup on top.
  */
 class Pricing
 {

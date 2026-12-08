@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { formatUsd } from '@/lib/money';
+import { formatMoney, formatMoneyRange } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { create, estimate, store } from '@/routes/generations';
 import type { Estimate } from '@/types/generations';
@@ -106,7 +106,7 @@ watchDebounced(
 onMounted(refreshQuote);
 
 const fmtRange = (min: number, max: number) =>
-    min === max ? formatUsd(min) : `${formatUsd(min)} – ${formatUsd(max)}`;
+    quote.value ? formatMoneyRange(min, max, quote.value.currency) : '—';
 
 function aspectStyle(size: string) {
     const [w, h] = size.split('x').map(Number);
@@ -374,7 +374,7 @@ function submit() {
                         class="mt-2 text-center text-xs text-muted-foreground"
                     >
                         <ImagePlus class="inline size-3" /> Up to
-                        {{ formatUsd(quote.max) }}
+                        {{ formatMoney(quote.max, quote.currency) }}
                     </p>
                 </div>
             </aside>

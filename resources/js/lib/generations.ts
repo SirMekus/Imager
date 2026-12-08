@@ -1,4 +1,4 @@
-import { formatUsd } from '@/lib/money';
+import { formatMoneyRange } from '@/lib/money';
 import type { Generation } from '@/types/generations';
 
 export function aspectStyle(size: string) {
@@ -15,9 +15,7 @@ export function formatWhen(iso: string) {
 }
 
 export function estimateRange(g: Generation) {
-    return g.estimated_cost_min === g.estimated_cost
-        ? formatUsd(g.estimated_cost)
-        : `${formatUsd(g.estimated_cost_min)} – ${formatUsd(g.estimated_cost)}`;
+    return formatMoneyRange(g.estimated_cost_min, g.estimated_cost, g.currency);
 }
 
 export function isInFlight(g: Generation) {
