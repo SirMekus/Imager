@@ -35,4 +35,16 @@ return [
         ],
     ],
 
+    'pixel_forge' => [
+        'url' => env('PIXEL_FORGE_URL') ?: 'https://pixelforge.promptedit.dev/v1',
+        'key' => env('PIXEL_FORGE_KEY'),
+        'secret_key' => env('PIXEL_FORGE_SECRET_KEY'),
+        'timeout' => (int) env('PIXEL_FORGE_TIMEOUT', 20),
+        // Reject webhooks whose signed timestamp is older/newer than this (seconds).
+        'webhook_tolerance' => (int) env('PIXEL_FORGE_WEBHOOK_TOLERANCE', 300),
+    ],
+
+    // Markup applied on top of provider cost, in basis points (2500 = 25%).
+    'markup_bps' => (int) env('PRICE_MARKUP_BPS', 2500),
+
 ];

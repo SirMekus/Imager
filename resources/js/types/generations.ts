@@ -1,0 +1,43 @@
+export type GenerationStatus =
+    | 'pending'
+    | 'queued'
+    | 'processing'
+    | 'succeeded'
+    | 'failed';
+
+/** User-facing price range from the server, in nanodollars (markup included). */
+export type Estimate = {
+    min: number;
+    max: number;
+    lines: { label: string; detail: string; min: number; max: number }[];
+};
+
+/** Money fields are integer nanodollars (1 USD = 1e9). */
+export type Generation = {
+    id: number;
+    reference: string;
+    prompt: string;
+    size: string;
+    quality: string;
+    reference_images: string[];
+    provider: string;
+    status: GenerationStatus;
+    can_retry: boolean;
+    estimated_cost_min: number;
+    estimated_cost: number;
+    actual_cost: number | null;
+    image_url: string | null;
+    image_expired: boolean;
+    error: string | null;
+    created_at: string;
+    completed_at: string | null;
+};
+
+export type Paginated<T> = {
+    data: T[];
+    current_page: number;
+    last_page: number;
+    total: number;
+    prev_page_url: string | null;
+    next_page_url: string | null;
+};
