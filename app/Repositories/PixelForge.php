@@ -196,7 +196,7 @@ class PixelForge implements ImageGenerator, ReportsUsage, WebhookHandler
             throw new HttpException(400, 'Malformed signature header.');
         }
 
-        $tolerance = (int) config('services.pixel_forge.webhook_tolerance', 300);
+        $tolerance = (int) config('services.pixel_forge.webhook_tolerance');
         if (abs(time() - $timestamp) > $tolerance) {
             throw new HttpException(400, 'Signature timestamp outside tolerance.');
         }
