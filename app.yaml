@@ -7,24 +7,17 @@ name: imager
 package: .
 
 jobs:
-    # Bring the database schema up to date before the new version goes live.
-    # --force is required because APP_ENV is production.
-    - name: migrate
+    # Runs before the new version goes live, in this order (see
+    # app/Console/Commands/Deploy.php): clear cached config/routes/events/
+    # views, migrate --force, db:seed --force (creates the test user and
+    # admin only if missing), cache:clear, then optimize. One job keeps the
+    # order fixed, since separate jobs have no guaranteed order.
+    - name: deploy
       trigger: pre-deployment
       action:
           execute:
               command: php
-              cli_args: ['/app/artisan', 'migrate', '--force']
-
-    # Create the test user and the admin (TEST_USER_* / ADMIN_* variables)
-    # if they are missing. Existing accounts are never changed, so this is
-    # safe on every deploy. Runs after deployment so migrate has finished.
-    - name: seed
-      trigger: post-deployment
-      action:
-          execute:
-              command: php
-              cli_args: ['/app/artisan', 'db:seed', '--force']
+              cli_args: ['/app/artisan', 'app:deploy']
 
     # Process queued work (webhooks, image downloads) every 5 minutes.
     - name: process-laravel-queue

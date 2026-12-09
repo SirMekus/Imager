@@ -287,6 +287,26 @@ A request can also choose a provider with a `provider` field, which is validated
 - **Idempotency.** "Try again" resubmits with the same `$reference`. Pixelforge uses it as an idempotency key, so a retry can never create, or charge for, a second image. If a service has no idempotency key, a retry after a network timeout could create a duplicate, so make such errors non-retryable or check with the service before resubmitting.
 - **Cost accuracy.** Set `providerCost` from what the service reports it charged, such as token usage multiplied by its published rates. That way the admin report matches the service's bill.
 
+## Deploying
+
+Run one command on every deploy:
+
+```bash
+php artisan app:deploy
+```
+
+It runs these steps in order:
+
+1. Clears cached config, routes, events and views.
+2. Runs `migrate --force`.
+3. Runs `db:seed --force`, which creates the test user and admin only if they're missing.
+4. Clears the application cache. This comes after `migrate` because the cache is stored in the database.
+5. Runs `optimize`.
+
+Migrations and seeding must succeed. If a cache step fails, for example because `bootstrap/cache` isn't writable, the command shows a warning and the deploy carries on.
+
+On Wasmer, `app.yaml` runs this as a `pre-deployment` job.
+
 ## Tests and checks
 
 ```bash
