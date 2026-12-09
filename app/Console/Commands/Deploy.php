@@ -50,7 +50,17 @@ class Deploy extends Command
         //    migrations have created its table.
         $this->optional('cache:clear');
 
-        // 4. Rebuild config, route, event and view caches for this release.
+        // 4. Process anything left on the database queue (for example
+        //    webhooks received while no worker was running). Bounded so a
+        //    deploy can't hang; whatever is left waits for the next run.
+        $this->optional('queue:work', [
+            'connection' => 'database',
+            '--stop-when-empty' => true,
+            '--max-time' => 120,
+            '--tries' => 3,
+        ]);
+
+        // 5. Rebuild config, route, event and view caches for this release.
         $this->optional('optimize');
 
         $this->info('Deploy steps finished.');
@@ -58,10 +68,13 @@ class Deploy extends Command
         return self::SUCCESS;
     }
 
-    private function optional(string $command): void
+    /**
+     * @param  array<string, mixed>  $arguments
+     */
+    private function optional(string $command, array $arguments = []): void
     {
         try {
-            if ($this->call($command) === self::SUCCESS) {
+            if ($this->call($command, $arguments) === self::SUCCESS) {
                 return;
             }
             $reason = 'non-zero exit code';

@@ -89,7 +89,9 @@ class PixelForgeWebhookTest extends TestCase
 
     public function test_rejects_stale_timestamp(): void
     {
-        $this->send($this->event('evt_1', 'generation.processing', ['status' => 'processing']), null, time() - 301)
+        $tolerance = (int) config('services.pixel_forge.webhook_tolerance');
+
+        $this->send($this->event('evt_1', 'generation.processing', ['status' => 'processing']), null, time() - $tolerance - 1)
             ->assertStatus(400);
     }
 

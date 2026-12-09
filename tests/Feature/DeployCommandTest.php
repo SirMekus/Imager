@@ -77,6 +77,18 @@ class DeployCommandTest extends TestCase
         $this->assertSame(2, User::query()->count());
     }
 
+    public function test_it_processes_jobs_left_on_the_database_queue(): void
+    {
+        dispatch(fn () => cache()->put('deploy-test-job-ran', true))->onConnection('database');
+        $this->assertSame(1, $this->app['db']->table('jobs')->count());
+
+        $this->artisan('app:deploy')->assertSuccessful()->run();
+        $this->restoreTestApp();
+
+        $this->assertSame(0, $this->app['db']->table('jobs')->count());
+        $this->assertTrue($this->app['cache']->get('deploy-test-job-ran'));
+    }
+
     /**
      * config:cache (inside optimize) boots a second app from bootstrap/app.php
      * to read fresh config, and that app makes itself the global instance.

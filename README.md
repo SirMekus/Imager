@@ -64,6 +64,8 @@ In production, run `php artisan queue:work` under a process manager such as Supe
 * * * * * cd /path/to/imager && php artisan schedule:run >> /dev/null 2>&1
 ```
 
+On Wasmer there is no long-running process, so `app.yaml` registers both as cron jobs instead. `process-laravel-queue` runs `queue:work --stop-when-empty` every 5 minutes, and `sync-generations` runs `generations:sync` every minute.
+
 ### Webhooks
 
 In the Pixelforge dashboard, set the webhook URL to:
@@ -301,11 +303,14 @@ It runs these steps in order:
 2. Runs `migrate --force`.
 3. Runs `db:seed --force`, which creates the test user and admin only if they're missing.
 4. Clears the application cache. This comes after `migrate` because the cache is stored in the database.
-5. Runs `optimize`.
+5. Processes jobs left on the database queue, for up to two minutes. For example, webhooks that arrived while no worker was running.
+6. Runs `optimize`.
 
 It refuses to run on 32-bit PHP or without bcmath. Migrations and seeding must succeed. If a cache step fails, for example because `bootstrap/cache` isn't writable, the command shows a warning and the deploy carries on.
 
 On Wasmer, `app.yaml` runs this as a `pre-deployment` job.
+
+Hosts without a long-running queue worker, such as Wasmer's hobby plan, should set `QUEUE_CONNECTION=sync`. Webhooks and image downloads then run within the webhook request instead of waiting on the queue. A failure returns an error to Pixelforge, which retries the webhook, and processing is idempotent.
 
 ## Tests and checks
 
