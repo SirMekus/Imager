@@ -1,12 +1,14 @@
 [dependencies]
-"php/php" = "=8.3.4"
+# 64-bit build: money is held in integer nano units, which overflow 32-bit
+# PHP above about 2.14 USD. This build also ships bcmath, pdo_pgsql and gd.
+"php/php-64" = "=8.3.2102"
  
 [fs]
 "/app/" = "."
  
 [[command]]
 name = "run"
-module = "php/php:php"
+module = "php/php-64:php"
 runner = "wasi"
 [command.annotations.wasi]
 main-args = ["-t", "/app/public", "-S", "localhost:8080"]

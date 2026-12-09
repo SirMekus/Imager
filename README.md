@@ -6,7 +6,7 @@ Built with Laravel 13, Inertia and Vue 3.
 
 ## Requirements
 
-- PHP 8.3 or newer, with the `bcmath` extension
+- 64-bit PHP 8.3 or newer, with the `bcmath` extension. Money is stored as integer nano units, which overflow on 32-bit PHP. On Wasmer, use the `php/php-64` package, not `php/php`.
 - Composer
 - Node.js 22 and npm
 - A Pixelforge API key and webhook signing secret
@@ -303,7 +303,7 @@ It runs these steps in order:
 4. Clears the application cache. This comes after `migrate` because the cache is stored in the database.
 5. Runs `optimize`.
 
-Migrations and seeding must succeed. If a cache step fails, for example because `bootstrap/cache` isn't writable, the command shows a warning and the deploy carries on.
+It refuses to run on 32-bit PHP or without bcmath. Migrations and seeding must succeed. If a cache step fails, for example because `bootstrap/cache` isn't writable, the command shows a warning and the deploy carries on.
 
 On Wasmer, `app.yaml` runs this as a `pre-deployment` job.
 

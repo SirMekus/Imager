@@ -22,6 +22,15 @@ class Deploy extends Command
 {
     public function handle(): int
     {
+        // 0. Money is held in integer nano units (App\Support\Money), which
+        //    overflow 32-bit PHP above about 2.14 USD, and is converted with
+        //    bcmath. Refuse to deploy on a runtime that would break pricing.
+        if (PHP_INT_SIZE < 8 || ! extension_loaded('bcmath')) {
+            $this->error('This app needs 64-bit PHP with bcmath (on Wasmer, use the php/php-64 package).');
+
+            return self::FAILURE;
+        }
+
         // 1. Drop cached config, routes, events and views first, so a stale
         //    cache (for example one uploaded from a dev machine) can't point
         //    the next steps at the wrong database. These are files only.
