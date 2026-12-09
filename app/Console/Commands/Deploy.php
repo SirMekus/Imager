@@ -26,7 +26,7 @@ class Deploy extends Command
         //    overflow 32-bit PHP above about 2.14 USD, and is converted with
         //    bcmath. Refuse to deploy on a runtime that would break pricing.
         if (PHP_INT_SIZE < 8 || ! extension_loaded('bcmath')) {
-            $this->error('This app needs 64-bit PHP with bcmath (on Wasmer, use the php/php-64 package).');
+            $this->error('This app needs 64-bit PHP with bcmath (on Wasmer, set php_architecture to 64-bit in the Anybuild file).');
 
             return self::FAILURE;
         }

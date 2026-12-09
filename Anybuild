@@ -1,0 +1,23 @@
+# Build settings for Wasmer's autobuilder (Anybuild, https://anybuild.run),
+# which builds this app on every push. Mirrors what Wasmer detected on its
+# own, plus php_architecture: without it the builder picks 32-bit PHP, where
+# integer money (App\Support\Money) overflows above about 2.14 USD.
+
+load("//anybuild/tools:laravel.bzl", "laravel_build", "laravel_config", "laravel_serve")
+
+config = laravel_config(
+    schema = 1,
+    node_package_manager = "pnpm",
+    pnpm_version = "10",
+    php_framework = "laravel",
+    composer_enable = True,
+    composer_build_script = "post-update-cmd",
+    phpix = True,
+    php_version = "8.3",
+    php_architecture = "64-bit",
+    php_public_dir = "public",
+)
+
+build = laravel_build(config)
+
+laravel_serve(config, build, name = "out")

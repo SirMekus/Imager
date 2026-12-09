@@ -6,7 +6,7 @@ Built with Laravel 13, Inertia and Vue 3.
 
 ## Requirements
 
-- 64-bit PHP 8.3 or newer, with the `bcmath` extension. Money is stored as integer nano units, which overflow on 32-bit PHP. On Wasmer, use the `php/php-64` package, not `php/php`.
+- 64-bit PHP 8.3 or newer, with the `bcmath` extension. Money is stored as integer nano units, which overflow on 32-bit PHP. On Wasmer, the `Anybuild` file in the project root sets `php_architecture = "64-bit"`, because the builder picks 32-bit PHP otherwise.
 - Composer
 - Node.js 22 and npm
 - A Pixelforge API key and webhook signing secret
