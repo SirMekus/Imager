@@ -2,26 +2,19 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
+/**
+ * Safe to run in production and on every deploy: each seeder only creates
+ * its account when it is missing and never overwrites an existing one.
+ */
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        $this->call([
+            TestUserSeeder::class,
+            AdminSeeder::class,
         ]);
-
-        $this->call(AdminSeeder::class);
     }
 }

@@ -58,4 +58,34 @@ class AdminSeederTest extends TestCase
         $this->assertTrue($user->isAdmin());
         $this->assertTrue(Hash::check('original-pass', $user->password));
     }
+
+    public function test_promoting_never_overwrites_the_password_even_when_one_is_configured(): void
+    {
+        $user = User::factory()->create(['email' => 'ops@example.com', 'password' => 'original-pass']);
+        config(['app.admin' => ['name' => 'Ops', 'email' => 'ops@example.com', 'password' => 'deploy-pass-123']]);
+
+        $this->seed(AdminSeeder::class);
+
+        $user->refresh();
+        $this->assertTrue($user->isAdmin());
+        $this->assertTrue(Hash::check('original-pass', $user->password));
+    }
+
+    public function test_an_existing_admin_is_left_untouched_on_later_runs(): void
+    {
+        config(['app.admin' => ['name' => 'Ops', 'email' => 'ops@example.com', 'password' => 'first-pass-123']]);
+        $this->seed(AdminSeeder::class);
+        $before = User::query()->where('email', 'ops@example.com')->sole();
+
+        $this->travel(1)->hour();
+        config(['app.admin' => ['name' => 'Renamed', 'email' => 'ops@example.com', 'password' => 'second-pass-123']]);
+        $this->artisan('db:seed', ['--class' => AdminSeeder::class])
+            ->expectsOutputToContain('Admin already exists')
+            ->assertSuccessful();
+
+        $after = $before->fresh();
+        $this->assertSame('Ops', $after->name);
+        $this->assertTrue(Hash::check('first-pass-123', $after->password));
+        $this->assertEquals($before->updated_at, $after->updated_at);
+    }
 }

@@ -32,6 +32,16 @@ return [
     ],
 
     /*
+    | Regular account created by TestUserSeeder, for trying the app without
+    | signing up. An empty password makes the seeder generate one.
+    */
+    'test_user' => [
+        'name' => env('TEST_USER_NAME', 'Test User'),
+        'email' => env('TEST_USER_EMAIL', 'test@example.com'),
+        'password' => env('TEST_USER_PASSWORD', 'password'),
+    ],
+
+    /*
     |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------

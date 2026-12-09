@@ -1,0 +1,35 @@
+kind: wasmer.io/App.v0
+# Your Wasmer username (or the namespace that owns the app).
+owner: mekus600
+# Must match the existing app (imager.wasmer.app), or a new app is created.
+name: imager
+# Deploy the package described by wasmer.toml in this folder.
+package: .
+
+jobs:
+    # Bring the database schema up to date before the new version goes live.
+    # --force is required because APP_ENV is production.
+    - name: migrate
+      trigger: pre-deployment
+      action:
+          execute:
+              command: php
+              cli_args: ['/app/artisan', 'migrate', '--force']
+
+    # Create the test user and the admin (TEST_USER_* / ADMIN_* variables)
+    # if they are missing. Existing accounts are never changed, so this is
+    # safe on every deploy. Runs after deployment so migrate has finished.
+    - name: seed
+      trigger: post-deployment
+      action:
+          execute:
+              command: php
+              cli_args: ['/app/artisan', 'db:seed', '--force']
+
+    # Process queued work (webhooks, image downloads) every 5 minutes.
+    - name: process-laravel-queue
+      trigger: '*/5 * * * *'
+      action:
+          execute:
+              command: php
+              cli_args: ['/app/artisan', 'queue:work', '--stop-when-empty']

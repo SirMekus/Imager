@@ -108,11 +108,24 @@ What it does:
 
 - **No user has that email:** it creates the user with the `admin` role and a verified email address.
 - **`ADMIN_PASSWORD` is empty:** it generates a random password and prints it once. Copy it straight away, because it isn't stored anywhere you can read it back.
-- **A user with that email already exists:** it gives them the `admin` role and keeps their password, unless `ADMIN_PASSWORD` is set.
+- **A user with that email already exists:** it gives them the `admin` role and changes nothing else. `ADMIN_PASSWORD` is only used when the account is created, so it never overwrites an existing password.
+- **That user is already an admin:** it does nothing, so it's safe to run on every deploy.
 
 You can run it again safely. It never creates a second account.
 
 In production, set `ADMIN_EMAIL` to a real address and either set a strong `ADMIN_PASSWORD` or use the generated one. The seeder doesn't stop you from keeping the default `admin@example.com`.
+
+### Seeding a test user
+
+Signing up needs a verified email, so `TestUserSeeder` creates a ready-to-use regular account for trying the app:
+
+```dotenv
+TEST_USER_NAME="Test User"
+TEST_USER_EMAIL=test@example.com
+TEST_USER_PASSWORD=
+```
+
+It works like the admin seeder: an empty password is generated and printed once, and if a user with that email already exists, nothing about them changes. `php artisan db:seed` runs both seeders, and neither uses a factory, so it is safe in production and on every deploy.
 
 ### Changing roles later
 
