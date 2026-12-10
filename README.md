@@ -317,7 +317,7 @@ It runs these steps in order:
 
 It refuses to run on 32-bit PHP or without bcmath. Migrations and seeding must succeed. If a cache step fails, for example because `bootstrap/cache` isn't writable, the command shows a warning and the deploy carries on.
 
-On Wasmer, `app.yaml` runs this as a `pre-deployment` job.
+On Wasmer, the `Anybuild` file sets it as the `after_deploy` command, which Wasmer runs once the new release is live. It replaces Wasmer's default `php artisan migrate`, which asks for confirmation in production and gets cancelled. Don't run it as a `pre-deployment` job: that runs the previous release's code, so new migrations are never applied.
 
 Hosts without a long-running queue worker, such as Wasmer's hobby plan, should set `QUEUE_CONNECTION=sync`. Webhooks and image downloads then run within the webhook request instead of waiting on the queue. A failure returns an error to Pixelforge, which retries the webhook, and processing is idempotent.
 

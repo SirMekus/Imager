@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { ChevronRight, CornerDownLeft, Play, ShieldAlert } from '@lucide/vue';
+import {
+    ChevronRight,
+    CornerDownLeft,
+    DatabaseZap,
+    Play,
+    ShieldAlert,
+} from '@lucide/vue';
 import { computed, ref } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Spinner } from '@/components/ui/spinner';
@@ -11,6 +17,7 @@ import type { ConsolePreset, ConsoleRun } from '@/types/console';
 const props = defineProps<{
     presets: ConsolePreset[];
     runs: ConsoleRun[];
+    recording: boolean;
 }>();
 
 const form = useForm({ command: '' });
@@ -92,6 +99,19 @@ function formatDuration(ms: number): string {
                 by the host. Every run is recorded below.
             </p>
         </section>
+
+        <div
+            v-if="!recording"
+            class="flex items-start gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200"
+        >
+            <DatabaseZap class="mt-0.5 size-4 shrink-0" />
+            <p>
+                Runs aren't being recorded yet: the console_runs table doesn't
+                exist, so migrations haven't run on this database. Use
+                <strong>Run migrations</strong> below to create it. Until then,
+                only the latest output is shown.
+            </p>
+        </div>
 
         <!-- Typed command -->
         <section class="space-y-3">
@@ -246,8 +266,8 @@ function formatDuration(ms: number): string {
             <div v-if="earlier.length" class="space-y-2 pt-2">
                 <h3 class="text-sm font-medium text-zinc-300">Earlier runs</h3>
                 <details
-                    v-for="run in earlier"
-                    :key="run.id"
+                    v-for="(run, i) in earlier"
+                    :key="run.id ?? `unsaved-${i}`"
                     class="group rounded-lg border border-zinc-800 bg-zinc-900/60"
                 >
                     <summary

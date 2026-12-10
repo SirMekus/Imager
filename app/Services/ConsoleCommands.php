@@ -10,6 +10,7 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Facade;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Symfony\Component\Console\Input\StringInput;
@@ -234,13 +235,28 @@ class ConsoleCommands
             $text = Str::limit($text, self::MAX_OUTPUT, "\n… output cut at 64 KB");
         }
 
-        return ConsoleRun::create([
+        $run = new ConsoleRun([
             'user_id' => $user?->id,
             'command' => Str::limit($line, 500, ''),
             'exit_code' => $exitCode,
             'output' => $text === '' ? '(no output)' : $text,
             'duration_ms' => (int) ((hrtime(true) - $started) / 1_000_000),
         ]);
+
+        // Until migrations have run there is nowhere to record the run, and
+        // that is exactly when this page is needed most. Checked after the
+        // command, so running the migrations records itself.
+        if (self::canRecord()) {
+            $run->save();
+        }
+
+        return $run;
+    }
+
+    /** Whether the console_runs table exists yet. */
+    public static function canRecord(): bool
+    {
+        return Schema::hasTable((new ConsoleRun)->getTable());
     }
 
     /**

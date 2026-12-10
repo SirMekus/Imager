@@ -8,7 +8,8 @@ export type ConsolePreset = {
 };
 
 export type ConsoleRun = {
-    id: number;
+    /** null when the run couldn't be recorded (no table yet). */
+    id: number | null;
     command: string;
     exit_code: number;
     output: string;

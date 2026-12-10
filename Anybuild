@@ -16,6 +16,13 @@ config = laravel_config(
     php_version = "8.3",
     php_architecture = "64-bit",
     php_public_dir = "public",
+    # Wasmer runs after_deploy once the new release is live, with the
+    # production environment. The default is php artisan migrate, which
+    # asks for confirmation in production and is cancelled. app:deploy
+    # migrates with --force, seeds and refreshes the caches instead.
+    commands = {
+        "after_deploy": "php artisan app:deploy",
+    },
 )
 
 build = laravel_build(config)

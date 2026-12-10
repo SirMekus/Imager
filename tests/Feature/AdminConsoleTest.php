@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\ConsoleRun;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -148,6 +150,59 @@ class AdminConsoleTest extends TestCase
         $this->post(route('admin.console.run'), ['preset' => 'wipe-everything'])
             ->assertSessionHasErrors('preset');
         $this->assertDatabaseCount('console_runs', 0);
+    }
+
+    /** Puts the database back to before the console_runs migration ran. */
+    private function withoutConsoleRunsTable(): void
+    {
+        Schema::drop('console_runs');
+        DB::table('migrations')->where('migration', '2026_12_10_090000_create_console_runs_table')->delete();
+    }
+
+    public function test_the_page_works_before_its_table_exists(): void
+    {
+        $this->confirmedAdmin();
+        $this->withoutConsoleRunsTable();
+
+        $this->get(route('admin.console'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('recording', false)
+                ->has('runs', 0));
+    }
+
+    public function test_without_the_table_the_latest_output_is_still_shown_once(): void
+    {
+        $this->confirmedAdmin();
+        $this->withoutConsoleRunsTable();
+
+        $this->post(route('admin.console.run'), ['preset' => 'about'])
+            ->assertRedirect(route('admin.console'));
+
+        $this->get(route('admin.console'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('runs', 1)
+                ->where('runs.0.id', null)
+                ->where('runs.0.command', 'about')
+                ->where('runs.0.exit_code', 0));
+        $this->get(route('admin.console'))
+            ->assertInertia(fn (Assert $page) => $page->has('runs', 0));
+    }
+
+    public function test_running_migrations_from_the_page_creates_the_table_and_records_itself(): void
+    {
+        $this->confirmedAdmin();
+        $this->withoutConsoleRunsTable();
+
+        $this->post(route('admin.console.run'), ['preset' => 'migrate'])
+            ->assertRedirect(route('admin.console'));
+
+        $this->assertTrue(Schema::hasTable('console_runs'));
+        $run = ConsoleRun::query()->sole();
+        $this->assertSame('migrate --force', $run->command);
+        $this->assertSame(0, $run->exit_code);
+        $this->get(route('admin.console'))
+            ->assertInertia(fn (Assert $page) => $page->where('recording', true)->has('runs', 1));
     }
 
     public function test_optimize_does_not_break_the_rest_of_the_request(): void

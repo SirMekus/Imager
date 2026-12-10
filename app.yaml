@@ -7,17 +7,10 @@ name: imager
 package: .
 
 jobs:
-    # Runs before the new version goes live, in this order (see
-    # app/Console/Commands/Deploy.php): clear cached config/routes/events/
-    # views, migrate --force, db:seed --force (creates the test user and
-    # admin only if missing), cache:clear, then optimize. One job keeps the
-    # order fixed, since separate jobs have no guaranteed order.
-    - name: deploy
-      trigger: pre-deployment
-      action:
-          execute:
-              command: php
-              cli_args: ['/app/artisan', 'app:deploy']
+    # Deploy steps (migrate, seed, caches) are not a job here: the Anybuild
+    # file makes Wasmer's post-deployment after_deploy job run app:deploy.
+    # A pre-deployment job ran the previous release's code, so new
+    # migrations were never applied.
 
     # Process queued work (webhooks, image downloads) every 5 minutes.
     - name: process-laravel-queue

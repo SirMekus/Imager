@@ -24,24 +24,26 @@ class ConsoleController extends Controller
 
     public function index(ConsoleCommands $commands): Response
     {
-        $runs = ConsoleRun::query()
+        $recording = ConsoleCommands::canRecord();
+
+        $runs = ! $recording ? collect() : ConsoleRun::query()
             ->with('user:id,name')
             ->latest('id')
             ->limit(self::HISTORY)
             ->get()
-            ->map(fn (ConsoleRun $run): array => [
-                'id' => $run->id,
-                'command' => $run->command,
-                'exit_code' => $run->exit_code,
-                'output' => $run->output,
-                'duration_ms' => $run->duration_ms,
-                'user' => $run->user?->name,
-                'created_at' => $run->created_at->toIso8601String(),
-            ]);
+            ->map(fn (ConsoleRun $run): array => $this->present($run));
+
+        // A run that couldn't be saved (no table yet) is passed along once
+        // through the session, so its output still shows.
+        $unsaved = session('console.unsaved');
+        if (is_array($unsaved)) {
+            $runs->prepend($unsaved);
+        }
 
         return Inertia::render('admin/Console', [
             'presets' => $commands->presets(),
-            'runs' => $runs,
+            'runs' => $runs->values(),
+            'recording' => $recording,
         ]);
     }
 
@@ -62,10 +64,30 @@ class ConsoleController extends Controller
             throw ValidationException::withMessages(['command' => $e->getMessage()]);
         }
 
+        if (! $run->exists) {
+            session()->flash('console.unsaved', $this->present($run));
+        }
+
         Inertia::flash('toast', $run->succeeded()
             ? ['type' => 'success', 'message' => "Ran {$run->command}"]
             : ['type' => 'error', 'message' => "{$run->command} failed with exit code {$run->exit_code}"]);
 
         return to_route('admin.console');
+    }
+
+    /**
+     * @return array{id: int|null, command: string, exit_code: int, output: string, duration_ms: int, user: string|null, created_at: string}
+     */
+    private function present(ConsoleRun $run): array
+    {
+        return [
+            'id' => $run->id,
+            'command' => $run->command,
+            'exit_code' => $run->exit_code,
+            'output' => $run->output,
+            'duration_ms' => $run->duration_ms,
+            'user' => $run->exists ? $run->user?->name : request()->user()?->name,
+            'created_at' => ($run->created_at ?? now())->toIso8601String(),
+        ];
     }
 }
