@@ -8,12 +8,14 @@ trait CreatesArrayFromValues
 {
     abstract public static function cases(): array;
 
+    /** @return list<string> */
     public static function values(): array
     {
         return array_column(self::cases(), 'value');
     }
 
-    public static function transform()
+    /** @return array<string, string> */
+    public static function transform(): array
     {
         $paymentTypes = [];
         foreach (self::cases() as $case) {

@@ -4,8 +4,8 @@ if (! function_exists('searchArray')) {
     /**
      * Searches for a specific value in a nested array.
      *
-     * @param  string|array  $needle  The key, or keys, to search for in the array.
-     * @param  array  $haystack  The array to search through.
+     * @param  string|list<string>  $needle  The key, or keys, to search for in the array.
+     * @param  array<array-key, mixed>  $haystack  The array to search through.
      * @return mixed The found value if it exists, otherwise null.
      */
     function searchArray(string|array $needle, array $haystack): mixed
@@ -27,6 +27,7 @@ if (! function_exists('searchArray')) {
 }
 
 if (! function_exists('quickSearch')) {
+    /** @param  array<array-key, mixed>  $haystack */
     function quickSearch(string $needle, array $haystack): mixed
     {
         foreach ($haystack as $key => $value) {
@@ -45,6 +46,10 @@ if (! function_exists('quickSearch')) {
 }
 
 if (! function_exists('removeNullValueFromArray')) {
+    /**
+     * @param  array<array-key, mixed>  $array
+     * @return array<array-key, mixed>
+     */
     function removeNullValueFromArray(array $array): array
     {
         $newArray = [];

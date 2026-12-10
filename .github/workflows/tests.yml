@@ -31,6 +31,9 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Setup pnpm
+        run: npm install --global pnpm@10.18.0
+
       - name: Setup Application
         run: composer setup
 

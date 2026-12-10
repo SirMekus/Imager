@@ -1,6 +1,7 @@
 <?php
 
 $host = env('PIXEL_FORGE_URL');
+
 return [
 
     /*
