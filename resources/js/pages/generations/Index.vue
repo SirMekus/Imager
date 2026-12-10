@@ -6,8 +6,7 @@ import GenerationPreview from '@/components/generations/GenerationPreview.vue';
 import StatusBadge from '@/components/generations/StatusBadge.vue';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
-import { estimateRange, formatWhen } from '@/lib/generations';
-import { formatMoney } from '@/lib/money';
+import { formatWhen } from '@/lib/generations';
 import { create, index, show } from '@/routes/generations';
 import type { Generation, MoneyTotal, Paginated } from '@/types/generations';
 
@@ -55,7 +54,7 @@ watch(
                         :key="total.currency"
                         class="font-semibold tabular-nums"
                     >
-                        {{ formatMoney(total.amount, total.currency) }}
+                        {{ total.formatted }}
                     </div>
                     <div
                         v-if="totals.spent.length === 0"
@@ -117,7 +116,7 @@ watch(
                                     Estimated
                                 </dt>
                                 <dd class="tabular-nums">
-                                    {{ estimateRange(g) }}
+                                    {{ g.formatted.estimated_range }}
                                 </dd>
                             </div>
                             <div class="text-right">
@@ -129,12 +128,7 @@ watch(
                                     data-test="actual"
                                 >
                                     <template v-if="g.actual_cost !== null">
-                                        {{
-                                            formatMoney(
-                                                g.actual_cost,
-                                                g.currency,
-                                            )
-                                        }}
+                                        {{ g.formatted.actual_cost }}
                                         <span
                                             v-if="g.status === 'failed'"
                                             class="text-xs font-normal text-muted-foreground"

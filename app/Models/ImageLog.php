@@ -7,8 +7,10 @@ use App\Enums\ImageProvider;
 use App\Enums\ImageQuality;
 use App\Enums\ImageStatus;
 use App\Enums\MediaCollection;
+use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\MediaLibrary\HasMedia;
@@ -43,6 +45,10 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * @property CarbonImmutable|null $completed_at
  * @property CarbonImmutable|null $last_synced_at
  * @property array<string, mixed>|null $meta
+ * @property-read string $formatted_estimated_cost_min
+ * @property-read string $formatted_estimated_cost
+ * @property-read string $formatted_provider_cost
+ * @property-read string $formatted_actual_cost
  * @property CarbonImmutable $created_at
  */
 class ImageLog extends Model implements HasMedia
@@ -142,5 +148,32 @@ class ImageLog extends Model implements HasMedia
         $expires = (intdiv(now()->getTimestamp(), $window) + 2) * $window;
 
         return $media->getTemporaryUrl(CarbonImmutable::createFromTimestamp($expires));
+    }
+
+    // Display text for the costs, such as "$0.06979375". Named apart from the
+    // columns, which must stay raw nano units: billing calculates with them.
+
+    /** @return Attribute<string, never> */
+    protected function formattedEstimatedCostMin(): Attribute
+    {
+        return Attribute::get(fn (): string => Money::format($this->estimated_cost_min, $this->currency));
+    }
+
+    /** @return Attribute<string, never> */
+    protected function formattedEstimatedCost(): Attribute
+    {
+        return Attribute::get(fn (): string => Money::format($this->estimated_cost, $this->currency));
+    }
+
+    /** @return Attribute<string, never> */
+    protected function formattedProviderCost(): Attribute
+    {
+        return Attribute::get(fn (): string => Money::format($this->provider_cost, $this->currency));
+    }
+
+    /** @return Attribute<string, never> */
+    protected function formattedActualCost(): Attribute
+    {
+        return Attribute::get(fn (): string => Money::format($this->actual_cost, $this->currency));
     }
 }

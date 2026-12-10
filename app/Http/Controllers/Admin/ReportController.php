@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\AdminReportResource;
 use App\Services\AdminReport;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -38,7 +39,7 @@ class ReportController extends Controller
         }
 
         return Inertia::render('admin/Report', [
-            'report' => $report->build($from, $to),
+            'report' => new AdminReportResource($report->build($from, $to)),
             'maxDays' => self::MAX_DAYS,
         ]);
     }

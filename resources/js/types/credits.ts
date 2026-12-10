@@ -1,4 +1,4 @@
-/** Amounts are integer nano units of `currency`. */
+/** Amounts are integer nano units of `currency`; show `formatted` instead. */
 export type CreditSummary = {
     balance: number;
     /** Held for generations that are submitted or running. */
@@ -6,6 +6,7 @@ export type CreditSummary = {
     /** balance - reserved: what new generations may use. */
     available: number;
     currency: string;
+    formatted: { balance: string; reserved: string; available: string };
 };
 
 export type CreditTransaction = {
@@ -13,6 +14,7 @@ export type CreditTransaction = {
     type: 'purchase' | 'charge';
     amount: number;
     balance_after: number;
+    formatted: { amount: string; balance_after: string };
     currency: string;
     description: string | null;
     generation: { reference: string; prompt: string } | null;
@@ -24,6 +26,7 @@ export type ReportLine = {
     charged: number;
     provider_cost: number;
     profit: number;
+    formatted: { charged: string; provider_cost: string; profit: string };
 };
 
 export type ReconciliationDay = {
@@ -33,6 +36,11 @@ export type ReconciliationDay = {
     reported_generations: number;
     reported_cost: number;
     difference: number;
+    formatted: {
+        recorded_cost: string;
+        reported_cost: string;
+        difference: string;
+    };
 };
 
 export type Reconciliation = {
@@ -47,7 +55,10 @@ export type AdminReport = {
     from: string;
     to: string;
     currency: string;
-    totals: ReportLine & { purchased: number };
+    totals: ReportLine & {
+        purchased: number;
+        formatted: { purchased: string };
+    };
     daily: (ReportLine & { date: string })[];
     users: (ReportLine & { id: number; name: string; email: string })[];
     reconciliation: Reconciliation[];

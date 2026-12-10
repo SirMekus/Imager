@@ -10,6 +10,7 @@ use App\Exceptions\InsufficientCreditsException;
 use App\Models\CreditTransaction;
 use App\Models\ImageLog;
 use App\Models\User;
+use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
@@ -51,17 +52,23 @@ class Credits
     }
 
     /**
-     * @return array{balance:int, reserved:int, available:int, currency:string}
+     * @return array{balance:int, reserved:int, available:int, currency:string, formatted:array{balance:string, reserved:string, available:string}}
      */
     public function summary(User $user): array
     {
         $reserved = $this->reserved($user);
+        $available = $user->credit_balance - $reserved;
 
         return [
             'balance' => $user->credit_balance,
             'reserved' => $reserved,
-            'available' => $user->credit_balance - $reserved,
+            'available' => $available,
             'currency' => self::CURRENCY->value,
+            'formatted' => [
+                'balance' => Money::format($user->credit_balance, self::CURRENCY),
+                'reserved' => Money::format($reserved, self::CURRENCY),
+                'available' => Money::format($available, self::CURRENCY),
+            ],
         ];
     }
 

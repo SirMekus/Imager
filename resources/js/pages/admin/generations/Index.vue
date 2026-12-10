@@ -8,7 +8,6 @@ import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatWhen } from '@/lib/generations';
-import { formatMoney } from '@/lib/money';
 import { index, show } from '@/routes/admin/generations';
 import type { AdminGeneration, Paginated } from '@/types/generations';
 
@@ -163,14 +162,7 @@ watch(
                                     Charged
                                 </dt>
                                 <dd class="tabular-nums">
-                                    {{
-                                        g.actual_cost !== null
-                                            ? formatMoney(
-                                                  g.actual_cost,
-                                                  g.currency,
-                                              )
-                                            : '—'
-                                    }}
+                                    {{ g.formatted.actual_cost }}
                                 </dd>
                             </div>
                             <div>
@@ -178,14 +170,7 @@ watch(
                                     Our cost
                                 </dt>
                                 <dd class="tabular-nums">
-                                    {{
-                                        g.provider_cost !== null
-                                            ? formatMoney(
-                                                  g.provider_cost,
-                                                  g.currency,
-                                              )
-                                            : '—'
-                                    }}
+                                    {{ g.formatted.provider_cost }}
                                 </dd>
                             </div>
                             <div class="text-right">
@@ -193,11 +178,7 @@ watch(
                                     Profit
                                 </dt>
                                 <dd class="font-medium tabular-nums">
-                                    {{
-                                        g.profit !== null
-                                            ? formatMoney(g.profit, g.currency)
-                                            : '—'
-                                    }}
+                                    {{ g.formatted.profit }}
                                 </dd>
                             </div>
                         </dl>

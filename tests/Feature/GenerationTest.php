@@ -122,6 +122,7 @@ class GenerationTest extends TestCase
             ->assertOk()
             ->assertJsonPath('max', 467_343_750) // * 1.25
             ->assertJsonPath('currency', 'USD')
+            ->assertJsonPath('formatted.max', '$0.46734375')
             ->assertJsonCount(4, 'lines');
     }
 

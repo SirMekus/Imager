@@ -12,6 +12,7 @@ use App\Services\Credits;
 use App\Services\GenerationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -115,7 +116,7 @@ class CreditsTest extends TestCase
             'reserved' => $max,
             'available' => 10_000_000_000 - $max,
             'currency' => 'USD',
-        ], $this->credits()->summary($user->fresh()));
+        ], Arr::except($this->credits()->summary($user->fresh()), 'formatted'));
     }
 
     public function test_reservations_stop_parallel_generations_overspending(): void
@@ -259,6 +260,9 @@ class CreditsTest extends TestCase
                 ->component('credits/Index')
                 ->where('credits.balance', 3_000_000_000)
                 ->where('credits.available', 3_000_000_000)
+                ->where('credits.formatted.available', '$3.00')
+                ->where('presets.0', ['amount' => '5.00', 'formatted' => '$5.00'])
+                ->where('transactions.data.0.formatted', ['amount' => '+$3.00', 'balance_after' => '$3.00'])
                 ->has('purchaseKey')
                 ->has('transactions.data', 1)
                 ->where('transactions.data.0.type', 'purchase')

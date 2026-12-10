@@ -3,12 +3,13 @@
 namespace App\Http\Resources;
 
 use App\Models\ImageLog;
+use App\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * An ImageLog as the front end sees it. Money fields are integer nano units
- * (1/1_000_000_000) of `currency`.
+ * (1/1_000_000_000) of `currency`; `formatted` has the text to show for them.
  *
  * @mixin ImageLog
  */
@@ -43,6 +44,12 @@ class ImageResource extends JsonResource
             'estimated_cost_min' => $this->estimated_cost_min,
             'estimated_cost' => $this->estimated_cost,
             'actual_cost' => $this->actual_cost,
+            'formatted' => [
+                'estimated_cost_min' => $this->formatted_estimated_cost_min,
+                'estimated_cost' => $this->formatted_estimated_cost,
+                'estimated_range' => Money::formatRange($this->estimated_cost_min, $this->estimated_cost, $this->currency),
+                'actual_cost' => $this->formatted_actual_cost,
+            ],
             // Prefer our stored copy (signed, expiring link); fall back to the provider link until it's downloaded.
             'image_url' => $storedUrl ?? $this->image,
             'image_stored' => $storedUrl !== null,

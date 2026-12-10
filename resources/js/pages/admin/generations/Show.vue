@@ -5,8 +5,7 @@ import { computed, watch } from 'vue';
 import GenerationPreview from '@/components/generations/GenerationPreview.vue';
 import StatusBadge from '@/components/generations/StatusBadge.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { estimateRange, formatWhen, isInFlight } from '@/lib/generations';
-import { formatMoney } from '@/lib/money';
+import { formatWhen, isInFlight } from '@/lib/generations';
 import { index, show } from '@/routes/admin/generations';
 import type { AdminGeneration } from '@/types/generations';
 
@@ -22,9 +21,6 @@ defineOptions({
 });
 
 const g = computed(() => props.generation);
-
-const money = (amount: number | null) =>
-    amount === null ? '—' : formatMoney(amount, g.value.currency);
 
 const usage = computed(() =>
     Object.entries(g.value.usage).filter(([, count]) => count > 0),
@@ -137,14 +133,16 @@ watch(
                             <dt class="text-xs text-muted-foreground">
                                 Estimated
                             </dt>
-                            <dd class="tabular-nums">{{ estimateRange(g) }}</dd>
+                            <dd class="tabular-nums">
+                                {{ g.formatted.estimated_range }}
+                            </dd>
                         </div>
                         <div class="text-right">
                             <dt class="text-xs text-muted-foreground">
                                 Charged
                             </dt>
                             <dd class="font-semibold tabular-nums">
-                                {{ money(g.actual_cost) }}
+                                {{ g.formatted.actual_cost }}
                             </dd>
                         </div>
                         <div>
@@ -152,7 +150,7 @@ watch(
                                 Provider cost
                             </dt>
                             <dd class="tabular-nums">
-                                {{ money(g.provider_cost) }}
+                                {{ g.formatted.provider_cost }}
                             </dd>
                         </div>
                         <div class="text-right">
@@ -160,7 +158,7 @@ watch(
                                 Profit
                             </dt>
                             <dd class="font-semibold tabular-nums">
-                                {{ money(g.profit) }}
+                                {{ g.formatted.profit }}
                             </dd>
                         </div>
                     </div>

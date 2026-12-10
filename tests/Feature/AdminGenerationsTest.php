@@ -68,7 +68,15 @@ class AdminGenerationsTest extends TestCase
                 ->where('generations.data.1.user.name', 'Alice')
                 ->where('generations.data.1.provider_cost', 55_835_000)
                 ->where('generations.data.1.actual_cost', 69_793_750)
-                ->where('generations.data.1.profit', 13_958_750));
+                ->where('generations.data.1.profit', 13_958_750)
+                ->where('generations.data.1.formatted', [
+                    'estimated_cost_min' => '$0.05',
+                    'estimated_cost' => '$0.08',
+                    'estimated_range' => '$0.05 – $0.08',
+                    'actual_cost' => '$0.06979375',
+                    'provider_cost' => '$0.055835',
+                    'profit' => '$0.01395875',
+                ]));
     }
 
     public function test_filters_by_status_and_search(): void
@@ -115,6 +123,7 @@ class AdminGenerationsTest extends TestCase
                 ->where('generation.usage.output_tokens', 4160)
                 ->where('generation.error_code', 'connection_error')
                 ->where('generation.profit', null)
+                ->where('generation.formatted.profit', '—')
                 ->where('generation.can_retry', false));
     }
 

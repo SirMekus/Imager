@@ -1,4 +1,3 @@
-import { formatMoneyRange } from '@/lib/money';
 import type { Generation } from '@/types/generations';
 
 export function aspectStyle(size: string) {
@@ -12,10 +11,6 @@ export function formatWhen(iso: string) {
         dateStyle: 'medium',
         timeStyle: 'short',
     });
-}
-
-export function estimateRange(g: Generation) {
-    return formatMoneyRange(g.estimated_cost_min, g.estimated_cost, g.currency);
 }
 
 export function isInFlight(g: Generation) {

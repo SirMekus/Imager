@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\PurchaseCreditsRequest;
 use App\Http\Resources\CreditTransactionResource;
 use App\Services\Credits;
+use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -23,8 +24,14 @@ class CreditController extends Controller
         $user = $request->user();
 
         return Inertia::render('credits/Index', [
-            'presets' => PurchaseCreditsRequest::PRESETS,
-            'limits' => ['min' => PurchaseCreditsRequest::MIN, 'max' => PurchaseCreditsRequest::MAX],
+            'presets' => array_map(fn (string $amount): array => [
+                'amount' => $amount,
+                'formatted' => $this->formatted($amount),
+            ], PurchaseCreditsRequest::PRESETS),
+            'limits' => [
+                'min' => $this->formatted(PurchaseCreditsRequest::MIN),
+                'max' => $this->formatted(PurchaseCreditsRequest::MAX),
+            ],
             // Idempotency key for the next purchase. A resubmitted form reuses it, so
             // it buys once; after a purchase the page reloads with a fresh key.
             'purchaseKey' => (string) Str::uuid(),
@@ -51,5 +58,11 @@ class CreditController extends Controller
         ]);
 
         return back(fallback: route('credits.index'));
+    }
+
+    /** "5.00" -> "$5.00" */
+    private function formatted(string $amount): string
+    {
+        return Money::format(Money::toNano($amount), Credits::CURRENCY);
     }
 }

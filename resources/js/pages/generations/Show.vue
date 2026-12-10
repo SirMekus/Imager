@@ -7,8 +7,7 @@ import StatusBadge from '@/components/generations/StatusBadge.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { estimateRange, formatWhen, isInFlight } from '@/lib/generations';
-import { formatMoney } from '@/lib/money';
+import { formatWhen, isInFlight } from '@/lib/generations';
 import { create, index, show, submit } from '@/routes/generations';
 import type { Generation } from '@/types/generations';
 
@@ -127,7 +126,9 @@ watch(
                             <dt class="text-xs text-muted-foreground">
                                 Estimated
                             </dt>
-                            <dd class="tabular-nums">{{ estimateRange(g) }}</dd>
+                            <dd class="tabular-nums">
+                                {{ g.formatted.estimated_range }}
+                            </dd>
                         </div>
                         <div class="text-right">
                             <dt class="text-xs text-muted-foreground">
@@ -138,7 +139,7 @@ watch(
                                 data-test="actual"
                             >
                                 <template v-if="g.actual_cost !== null">
-                                    {{ formatMoney(g.actual_cost, g.currency) }}
+                                    {{ g.formatted.actual_cost }}
                                     <span
                                         v-if="g.status === 'failed'"
                                         class="block text-xs font-normal text-muted-foreground"

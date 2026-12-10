@@ -7,10 +7,11 @@ use App\Enums\ImageQuality;
 use App\Exceptions\ImageGenerationException;
 use App\Exceptions\InsufficientCreditsException;
 use App\Http\Requests\ImageRequest;
+use App\Http\Resources\EstimateResource;
 use App\Http\Resources\ImageResource;
 use App\Models\ImageLog;
 use App\Services\GenerationService;
-use Illuminate\Http\JsonResponse;
+use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -44,7 +45,11 @@ class ImageController extends Controller
                     ->groupBy('currency')
                     ->orderBy('currency')
                     ->get()
-                    ->map(fn ($row) => ['currency' => $row->currency->value, 'amount' => (int) $row->getAttribute('amount')])
+                    ->map(fn ($row) => [
+                        'currency' => $row->currency->value,
+                        'amount' => (int) $row->getAttribute('amount'),
+                        'formatted' => Money::format((int) $row->getAttribute('amount'), $row->currency),
+                    ])
                     ->all(),
             ],
         ]);
@@ -66,9 +71,9 @@ class ImageController extends Controller
     /**
      * Price range for the form's current values, from the selected provider.
      */
-    public function estimate(ImageRequest $request): JsonResponse
+    public function estimate(ImageRequest $request): EstimateResource
     {
-        return response()->json(
+        return new EstimateResource(
             $this->generations->estimate($this->provider($request), $request->toPrompt()),
         );
     }

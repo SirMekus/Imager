@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\ImageLog;
+use App\Support\Money;
 use Illuminate\Http\Request;
 
 /**
@@ -21,9 +22,11 @@ class AdminImageResource extends ImageResource
     {
         $charged = $this->actual_cost;
         $providerCost = $this->provider_cost;
+        $profit = $charged !== null && $providerCost !== null ? $charged - $providerCost : null;
+        $base = parent::toArray($request);
 
         return [
-            ...parent::toArray($request),
+            ...$base,
             // Admins never retry someone else's generation.
             'can_retry' => false,
             'user' => $this->user === null ? null : [
@@ -32,7 +35,12 @@ class AdminImageResource extends ImageResource
                 'email' => $this->user->email,
             ],
             'provider_cost' => $providerCost,
-            'profit' => $charged !== null && $providerCost !== null ? $charged - $providerCost : null,
+            'profit' => $profit,
+            'formatted' => [
+                ...$base['formatted'],
+                'provider_cost' => $this->formatted_provider_cost,
+                'profit' => Money::format($profit, $this->currency),
+            ],
             'provider_reference' => $this->image_tag,
             'usage' => $this->usage ?? [],
             'error_code' => $this->error['code'] ?? null,

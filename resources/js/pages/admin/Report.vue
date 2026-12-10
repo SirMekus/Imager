@@ -6,7 +6,6 @@ import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { report as reportRoute } from '@/routes/admin';
 import type { AdminReport } from '@/types/credits';
@@ -37,8 +36,6 @@ function apply() {
         },
     );
 }
-
-const money = (nano: number) => formatMoney(nano, props.report.currency);
 
 const margin = computed(() => {
     const { charged, profit } = props.report.totals;
@@ -92,19 +89,19 @@ const providerLabel = (p: string) => (p === 'pixel-forge' ? 'Pixelforge' : p);
                     class="mt-1 text-xl font-semibold tabular-nums"
                     data-test="charged"
                 >
-                    {{ money(report.totals.charged) }}
+                    {{ report.totals.formatted.charged }}
                 </p>
             </div>
             <div class="rounded-xl border bg-card p-4">
                 <p class="text-sm text-muted-foreground">Provider costs</p>
                 <p class="mt-1 text-xl font-semibold tabular-nums">
-                    {{ money(report.totals.provider_cost) }}
+                    {{ report.totals.formatted.provider_cost }}
                 </p>
             </div>
             <div class="rounded-xl border bg-card p-4">
                 <p class="text-sm text-muted-foreground">Profit</p>
                 <p class="mt-1 text-xl font-semibold tabular-nums">
-                    {{ money(report.totals.profit) }}
+                    {{ report.totals.formatted.profit }}
                 </p>
                 <p class="text-xs text-muted-foreground">
                     {{ margin }} of charges
@@ -119,7 +116,7 @@ const providerLabel = (p: string) => (p === 'pixel-forge' ? 'Pixelforge' : p);
             <div class="rounded-xl border bg-card p-4">
                 <p class="text-sm text-muted-foreground">Credits bought</p>
                 <p class="mt-1 text-xl font-semibold tabular-nums">
-                    {{ money(report.totals.purchased) }}
+                    {{ report.totals.formatted.purchased }}
                 </p>
             </div>
         </section>
@@ -168,15 +165,16 @@ const providerLabel = (p: string) => (p === 'pixel-forge' ? 'Pixelforge' : p);
                         class="size-4 shrink-0 text-amber-700 dark:text-amber-400"
                     />
                     <span v-if="r.totals.difference === 0">
-                        Matches: {{ money(r.totals.reported_cost) }} reported,
-                        {{ money(r.totals.recorded_cost) }} recorded.
+                        Matches:
+                        {{ r.totals.formatted.reported_cost }} reported,
+                        {{ r.totals.formatted.recorded_cost }} recorded.
                     </span>
                     <span v-else>
-                        Off by {{ money(r.totals.difference) }}:
-                        {{ money(r.totals.reported_cost) }} reported,
-                        {{ money(r.totals.recorded_cost) }} recorded. Usually an
-                        image still waiting for its webhook, or other traffic on
-                        the same API key.
+                        Off by {{ r.totals.formatted.difference }}:
+                        {{ r.totals.formatted.reported_cost }} reported,
+                        {{ r.totals.formatted.recorded_cost }} recorded. Usually
+                        an image still waiting for its webhook, or other traffic
+                        on the same API key.
                     </span>
                 </div>
 
@@ -216,13 +214,13 @@ const providerLabel = (p: string) => (p === 'pixel-forge' ? 'Pixelforge' : p);
                                     {{ d.date }}
                                 </td>
                                 <td class="px-4 py-2 text-right tabular-nums">
-                                    {{ money(d.recorded_cost) }}
+                                    {{ d.formatted.recorded_cost }}
                                     <span class="text-xs text-muted-foreground"
                                         >({{ d.recorded_generations }})</span
                                     >
                                 </td>
                                 <td class="px-4 py-2 text-right tabular-nums">
-                                    {{ money(d.reported_cost) }}
+                                    {{ d.formatted.reported_cost }}
                                     <span class="text-xs text-muted-foreground"
                                         >({{ d.reported_generations }})</span
                                     >
@@ -239,7 +237,7 @@ const providerLabel = (p: string) => (p === 'pixel-forge' ? 'Pixelforge' : p);
                                     {{
                                         d.difference === 0
                                             ? '✓'
-                                            : money(d.difference)
+                                            : d.formatted.difference
                                     }}
                                 </td>
                             </tr>
@@ -290,13 +288,13 @@ const providerLabel = (p: string) => (p === 'pixel-forge' ? 'Pixelforge' : p);
                                 {{ d.generations }}
                             </td>
                             <td class="px-4 py-2 text-right tabular-nums">
-                                {{ money(d.charged) }}
+                                {{ d.formatted.charged }}
                             </td>
                             <td class="px-4 py-2 text-right tabular-nums">
-                                {{ money(d.provider_cost) }}
+                                {{ d.formatted.provider_cost }}
                             </td>
                             <td class="px-4 py-2 text-right tabular-nums">
-                                {{ money(d.profit) }}
+                                {{ d.formatted.profit }}
                             </td>
                         </tr>
                     </tbody>
@@ -348,13 +346,13 @@ const providerLabel = (p: string) => (p === 'pixel-forge' ? 'Pixelforge' : p);
                                 {{ u.generations }}
                             </td>
                             <td class="px-4 py-2 text-right tabular-nums">
-                                {{ money(u.charged) }}
+                                {{ u.formatted.charged }}
                             </td>
                             <td class="px-4 py-2 text-right tabular-nums">
-                                {{ money(u.provider_cost) }}
+                                {{ u.formatted.provider_cost }}
                             </td>
                             <td class="px-4 py-2 text-right tabular-nums">
-                                {{ money(u.profit) }}
+                                {{ u.formatted.profit }}
                             </td>
                         </tr>
                     </tbody>

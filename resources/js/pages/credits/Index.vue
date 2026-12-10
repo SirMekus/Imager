@@ -9,7 +9,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { formatWhen } from '@/lib/generations';
-import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { index, store } from '@/routes/credits';
 import { show } from '@/routes/generations';
@@ -17,7 +16,8 @@ import type { CreditTransaction } from '@/types/credits';
 import type { Paginated } from '@/types/generations';
 
 const props = defineProps<{
-    presets: string[];
+    presets: { amount: string; formatted: string }[];
+    /** Display text, such as "$1.00". */
     limits: { min: string; max: string };
     purchaseKey: string;
     transactions: Paginated<CreditTransaction>;
@@ -33,7 +33,7 @@ const page = usePage();
 const credits = computed(() => page.props.credits);
 
 const form = useForm({
-    amount: props.presets[1] ?? props.presets[0] ?? '10.00',
+    amount: (props.presets[1] ?? props.presets[0])?.amount ?? '10.00',
     key: props.purchaseKey,
 });
 
@@ -42,12 +42,6 @@ watch(
     () => props.purchaseKey,
     (key) => (form.key = key),
 );
-
-const amountLabel = (amount: string) =>
-    formatMoney(
-        Math.round(Number(amount) * 1e9),
-        credits.value?.currency ?? 'USD',
-    );
 
 function buy() {
     form.submit(store(), { preserveScroll: true });
@@ -75,13 +69,13 @@ function buy() {
                     class="mt-1 text-3xl font-semibold tracking-tight tabular-nums"
                     data-test="available"
                 >
-                    {{ formatMoney(credits.available, credits.currency) }}
+                    {{ credits.formatted.available }}
                 </p>
             </div>
             <div class="rounded-xl border bg-card p-5">
                 <p class="text-sm text-muted-foreground">Balance</p>
                 <p class="mt-1 text-xl font-semibold tabular-nums">
-                    {{ formatMoney(credits.balance, credits.currency) }}
+                    {{ credits.formatted.balance }}
                 </p>
             </div>
             <div class="rounded-xl border bg-card p-5">
@@ -89,7 +83,7 @@ function buy() {
                     Held for running images
                 </p>
                 <p class="mt-1 text-xl font-semibold tabular-nums">
-                    {{ formatMoney(credits.reserved, credits.currency) }}
+                    {{ credits.formatted.reserved }}
                 </p>
             </div>
         </section>
@@ -105,20 +99,20 @@ function buy() {
                 <div class="flex flex-wrap gap-2" role="radiogroup">
                     <button
                         v-for="preset in presets"
-                        :key="preset"
+                        :key="preset.amount"
                         type="button"
                         role="radio"
-                        :aria-checked="form.amount === preset"
+                        :aria-checked="form.amount === preset.amount"
                         :class="
                             cn(
                                 'rounded-lg border px-4 py-2 text-sm font-medium tabular-nums transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
-                                form.amount === preset &&
+                                form.amount === preset.amount &&
                                     'border-primary bg-accent',
                             )
                         "
-                        @click="form.amount = preset"
+                        @click="form.amount = preset.amount"
                     >
-                        {{ amountLabel(preset) }}
+                        {{ preset.formatted }}
                     </button>
                 </div>
 
@@ -132,8 +126,7 @@ function buy() {
                         :aria-invalid="!!form.errors.amount"
                     />
                     <p class="text-xs text-muted-foreground">
-                        Between {{ amountLabel(limits.min) }} and
-                        {{ amountLabel(limits.max) }}.
+                        Between {{ limits.min }} and {{ limits.max }}.
                     </p>
                     <InputError :message="form.errors.amount" />
                     <InputError :message="form.errors.key" />
@@ -202,13 +195,12 @@ function buy() {
                                     )
                                 "
                             >
-                                {{ t.amount > 0 ? '+' : ''
-                                }}{{ formatMoney(t.amount, t.currency) }}
+                                {{ t.formatted.amount }}
                             </td>
                             <td
                                 class="px-4 py-2 text-right whitespace-nowrap tabular-nums"
                             >
-                                {{ formatMoney(t.balance_after, t.currency) }}
+                                {{ t.formatted.balance_after }}
                             </td>
                         </tr>
                     </tbody>

@@ -3,12 +3,11 @@ import { Head, Link } from '@inertiajs/vue3';
 import { ArrowRight, Palette, Receipt, ShieldCheck, Zap } from '@/icons';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import { Button } from '@/components/ui/button';
-import { formatMoneyRange } from '@/lib/money';
 import { dashboard, login } from '@/routes';
 
 // A real quote: "medium", square, for the sample prompt below.
 const SAMPLE_PROMPT = 'A lighthouse on a cliff at dawn, oil painting';
-const SAMPLE_QUOTE = formatMoneyRange(58_187_500, 86_337_500, 'USD');
+const SAMPLE_QUOTE = '$0.0581875 – $0.0863375';
 
 const features = [
     {

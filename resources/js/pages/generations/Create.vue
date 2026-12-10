@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { formatMoney, formatMoneyRange } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { index as credits } from '@/routes/credits';
 import { create, estimate, store } from '@/routes/generations';
@@ -124,9 +123,6 @@ watchDebounced(
     refreshQuote,
     { debounce: 300, deep: true },
 );
-
-const fmtRange = (min: number, max: number) =>
-    quote.value ? formatMoneyRange(min, max, quote.value.currency) : '—';
 
 function aspectStyle(size: string) {
     const [w, h] = size.split('x').map(Number);
@@ -367,7 +363,7 @@ function submit() {
                         "
                         data-test="estimate"
                     >
-                        {{ quote ? fmtRange(quote.min, quote.max) : '—' }}
+                        {{ quote?.formatted.range ?? '—' }}
                     </p>
                     <p
                         v-if="!promptReady"
@@ -394,7 +390,7 @@ function submit() {
                                     </div>
                                 </td>
                                 <td class="py-1.5 text-right tabular-nums">
-                                    {{ fmtRange(line.min, line.max) }}
+                                    {{ line.formatted.range }}
                                 </td>
                             </tr>
                         </tbody>
@@ -428,12 +424,7 @@ function submit() {
                             class="mt-1 text-xs text-muted-foreground"
                         >
                             Available:
-                            {{
-                                formatMoney(
-                                    page.props.credits.available,
-                                    page.props.credits.currency,
-                                )
-                            }}
+                            {{ page.props.credits.formatted.available }}
                         </p>
                         <Button
                             as-child
@@ -463,7 +454,7 @@ function submit() {
                         class="mt-2 text-center text-xs text-muted-foreground"
                     >
                         <ImagePlus class="inline size-3" /> Up to
-                        {{ formatMoney(quote.max, quote.currency) }}
+                        {{ quote.formatted.max }}
                     </p>
                 </div>
             </aside>

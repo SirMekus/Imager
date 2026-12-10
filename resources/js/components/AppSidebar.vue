@@ -25,7 +25,6 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { formatMoney } from '@/lib/money';
 import { report } from '@/routes/admin';
 import { index as allGenerations } from '@/routes/admin/generations';
 import { index as credits } from '@/routes/credits';
@@ -78,11 +77,9 @@ const mainNavItems = computed<NavItem[]>(() =>
           ],
 );
 
-const available = computed(() => {
-    const c = page.props.credits;
-
-    return c ? formatMoney(c.available, c.currency) : null;
-});
+const available = computed(
+    () => page.props.credits?.formatted.available ?? null,
+);
 
 const footerNavItems: NavItem[] = [
     {
