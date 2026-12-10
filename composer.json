@@ -17,6 +17,7 @@
         "laravel/tinker": "^3.0",
         "laravel/wayfinder": "^0.1.14",
         "opcodesio/log-viewer": "^3.24",
+        "sirmekus/ozioma": "^1.0",
         "spatie/laravel-medialibrary": "^11.23"
     },
     "require-dev": {
