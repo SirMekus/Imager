@@ -17,6 +17,7 @@
         "laravel/wayfinder": "^0.1.14",
         "league/flysystem-aws-s3-v3": "^3.0",
         "opcodesio/log-viewer": "^3.24",
+        "sirmekus/iwu": "^1.0",
         "sirmekus/ozioma": "^1.0",
         "spatie/laravel-medialibrary": "^11.23"
     },

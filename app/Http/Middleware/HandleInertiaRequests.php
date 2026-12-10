@@ -43,7 +43,6 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
                 'can' => [
                     'viewAdminReport' => (bool) $request->user()?->can('view-admin-report'),
-                    'runConsoleCommands' => (bool) $request->user()?->can('run-console-commands'),
                     'viewAllGenerations' => (bool) $request->user()?->can('view-all-generations'),
                 ],
             ],
@@ -51,6 +50,11 @@ class HandleInertiaRequests extends Middleware
             // Admins don't generate, so they have no balance to show.
             'credits' => fn () => $request->user() && ! $request->user()->isAdmin()
                 ? app(Credits::class)->summary($request->user())
+                : null,
+            // Full URL of the admin console (sirmekus/iwu), only for users its
+            // gate lets in and only while it is enabled.
+            'consoleUrl' => fn () => config('iwu.enabled') && $request->user()?->can('run-console-commands')
+                ? route('iwu.index')
                 : null,
             // Full URL of the log viewer (opcodesio/log-viewer), only for users
             // its viewLogViewer gate lets in and only while it is enabled.

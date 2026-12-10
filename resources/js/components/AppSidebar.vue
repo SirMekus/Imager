@@ -26,7 +26,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { formatMoney } from '@/lib/money';
-import { console as consoleRoute, report } from '@/routes/admin';
+import { report } from '@/routes/admin';
 import { index as allGenerations } from '@/routes/admin/generations';
 import { index as credits } from '@/routes/credits';
 import { create, index } from '@/routes/generations';
@@ -50,12 +50,13 @@ const mainNavItems = computed<NavItem[]>(() =>
                         },
                     ]
                   : []),
-              ...(page.props.auth.can?.runConsoleCommands
+              ...(page.props.consoleUrl
                   ? [
                         {
                             title: 'Console',
-                            href: consoleRoute(),
+                            href: page.props.consoleUrl,
                             icon: SquareTerminal,
+                            external: true,
                         },
                     ]
                   : []),

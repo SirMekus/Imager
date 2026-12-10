@@ -14,8 +14,6 @@ export { default as CircleAlert } from '@lucide/vue/dist/esm/icons/circle-exclam
 export { default as CircleCheck } from '@lucide/vue/dist/esm/icons/circle-check.mjs';
 export { default as CircleCheckIcon } from '@lucide/vue/dist/esm/icons/circle-check.mjs';
 export { default as Clock } from '@lucide/vue/dist/esm/icons/clock.mjs';
-export { default as CornerDownLeft } from '@lucide/vue/dist/esm/icons/corner-down-left.mjs';
-export { default as DatabaseZap } from '@lucide/vue/dist/esm/icons/database-zap.mjs';
 export { default as ExternalLink } from '@lucide/vue/dist/esm/icons/external-link.mjs';
 export { default as Eye } from '@lucide/vue/dist/esm/icons/eye.mjs';
 export { default as EyeOff } from '@lucide/vue/dist/esm/icons/eye-off.mjs';
@@ -37,14 +35,12 @@ export { default as Paintbrush } from '@lucide/vue/dist/esm/icons/paintbrush.mjs
 export { default as Palette } from '@lucide/vue/dist/esm/icons/palette.mjs';
 export { default as PanelLeftClose } from '@lucide/vue/dist/esm/icons/panel-left-close.mjs';
 export { default as PanelLeftOpen } from '@lucide/vue/dist/esm/icons/panel-left-open.mjs';
-export { default as Play } from '@lucide/vue/dist/esm/icons/play.mjs';
 export { default as Plus } from '@lucide/vue/dist/esm/icons/plus.mjs';
 export { default as Receipt } from '@lucide/vue/dist/esm/icons/receipt.mjs';
 export { default as RotateCcw } from '@lucide/vue/dist/esm/icons/rotate-ccw.mjs';
 export { default as ScrollText } from '@lucide/vue/dist/esm/icons/scroll-text.mjs';
 export { default as Search } from '@lucide/vue/dist/esm/icons/search.mjs';
 export { default as Settings } from '@lucide/vue/dist/esm/icons/settings.mjs';
-export { default as ShieldAlert } from '@lucide/vue/dist/esm/icons/shield-exclamation-point.mjs';
 export { default as ShieldCheck } from '@lucide/vue/dist/esm/icons/shield-check.mjs';
 export { default as SquareTerminal } from '@lucide/vue/dist/esm/icons/square-terminal.mjs';
 export { default as Sun } from '@lucide/vue/dist/esm/icons/sun.mjs';

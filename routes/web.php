@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\Admin\ConsoleController;
 use App\Http\Controllers\Admin\GenerationController as AdminGenerationController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\CreditController;
@@ -47,15 +46,6 @@ Route::middleware('auth')->group(function () {
     Route::middleware('can:view-all-generations')->group(function () {
         Route::get('admin/generations', [AdminGenerationController::class, 'index'])->name('admin.generations.index');
         Route::get('admin/generations/{imageLog}', [AdminGenerationController::class, 'show'])->name('admin.generations.show');
-    });
-
-    // Runs artisan commands, for hosts without shell access. Admins only,
-    // and they must re-enter their password first (valid for 3 hours).
-    Route::middleware(['can:run-console-commands', 'password.confirm'])->group(function () {
-        Route::get('admin/console', [ConsoleController::class, 'index'])->name('admin.console');
-        Route::post('admin/console', [ConsoleController::class, 'run'])
-            ->middleware('throttle:30,1')
-            ->name('admin.console.run');
     });
 });
 

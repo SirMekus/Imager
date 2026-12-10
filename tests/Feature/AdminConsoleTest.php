@@ -2,16 +2,18 @@
 
 namespace Tests\Feature;
 
-use App\Models\ConsoleRun;
 use App\Models\User;
+use Emmy\Iwu\CommandRunner;
+use Emmy\Iwu\Models\CommandRun;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
-use Inertia\Testing\AssertableInertia as Assert;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
+/**
+ * How this app sets up the sirmekus/iwu console: where it lives, who gets in
+ * and what it offers. The package tests running commands itself.
+ */
 class AdminConsoleTest extends TestCase
 {
     use RefreshDatabase;
@@ -24,213 +26,107 @@ class AdminConsoleTest extends TestCase
         return $admin;
     }
 
+    public function test_it_lives_under_admin(): void
+    {
+        $this->assertSame(url('admin/console'), route('iwu.index'));
+    }
+
     public function test_guests_are_sent_to_login(): void
     {
-        $this->get(route('admin.console'))->assertRedirect(route('login'));
+        $this->get(route('iwu.index'))->assertRedirect(route('login'));
     }
 
     public function test_regular_users_cannot_open_or_run_anything(): void
     {
         $this->actingAs(User::factory()->create())->withSession(['auth.password_confirmed_at' => time()]);
 
-        $this->get(route('admin.console'))->assertForbidden();
-        $this->post(route('admin.console.run'), ['preset' => 'migrate-status'])->assertForbidden();
-        $this->assertDatabaseCount('console_runs', 0);
+        $this->get(route('iwu.index'))->assertForbidden();
+        $this->post(route('iwu.run'), ['preset' => 'migrate-status'])->assertForbidden();
+        $this->assertDatabaseCount('iwu_runs', 0);
     }
 
     public function test_admins_must_confirm_their_password_first(): void
     {
         $this->actingAs(User::factory()->admin()->create());
 
-        $this->get(route('admin.console'))->assertRedirect(route('password.confirm'));
-        $this->post(route('admin.console.run'), ['preset' => 'migrate-status'])->assertRedirect(route('password.confirm'));
-        $this->assertDatabaseCount('console_runs', 0);
+        $this->get(route('iwu.index'))->assertRedirect(route('password.confirm'));
+        $this->post(route('iwu.run'), ['preset' => 'migrate-status'])->assertRedirect(route('password.confirm'));
+        $this->assertDatabaseCount('iwu_runs', 0);
     }
 
     public function test_confirming_the_password_leads_back_to_the_console(): void
     {
-        $admin = User::factory()->admin()->create(['password' => 'secret-pass-123']);
-        $this->actingAs($admin);
+        $this->actingAs(User::factory()->admin()->create(['password' => 'secret-pass-123']));
 
-        $this->get(route('admin.console'))->assertRedirect(route('password.confirm'));
+        $this->get(route('iwu.index'))->assertRedirect(route('password.confirm'));
         $this->post(route('password.confirm.store'), ['password' => 'secret-pass-123'])
-            ->assertRedirect(route('admin.console'));
-        $this->get(route('admin.console'))->assertOk();
+            ->assertRedirect(route('iwu.index'));
+
+        // The confirmation form is an Inertia page, so its redirect is
+        // followed as an Inertia visit and must become a full page load.
+        $this->get(route('iwu.index'), ['X-Inertia' => 'true'])
+            ->assertConflict()
+            ->assertHeader('X-Inertia-Location', route('iwu.index'));
+        $this->flushHeaders()->get(route('iwu.index'))->assertOk()->assertViewIs('iwu::app');
     }
 
-    public function test_the_page_lists_presets_and_recent_runs(): void
+    public function test_it_offers_the_apps_own_commands(): void
     {
-        $admin = $this->confirmedAdmin();
-        ConsoleRun::create(['user_id' => $admin->id, 'command' => 'about', 'exit_code' => 0, 'output' => 'ok', 'duration_ms' => 5]);
+        $presets = array_column(app(CommandRunner::class)->presets(), 'command', 'key');
 
-        $this->get(route('admin.console'))
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('admin/Console')
-                ->has('presets', 10)
-                ->has('runs', 1)
-                ->where('runs.0.command', 'about')
-                ->where('runs.0.user', $admin->name));
+        $this->assertCount(10, $presets);
+        $this->assertSame('generations:sync', $presets['sync-generations']);
+        $this->assertSame('db:seed --force', $presets['seed']);
+        $this->assertStringStartsWith('queue:work database ', $presets['process-queue']);
     }
 
     public function test_a_preset_runs_and_is_recorded(): void
     {
         $admin = $this->confirmedAdmin();
 
-        $this->post(route('admin.console.run'), ['preset' => 'migrate-status'])
-            ->assertRedirect(route('admin.console'))
-            ->assertInertiaFlash('toast.type', 'success');
+        $this->post(route('iwu.run'), ['preset' => 'sync-generations'])->assertRedirect(route('iwu.index'));
 
-        $run = ConsoleRun::query()->sole();
-        $this->assertSame('migrate:status', $run->command);
+        $run = CommandRun::query()->sole();
+        $this->assertSame('generations:sync', $run->command);
         $this->assertSame(0, $run->exit_code);
-        $this->assertSame($admin->id, $run->user_id);
-        $this->assertStringContainsString('create_console_runs_table', $run->output);
+        $this->assertSame((string) $admin->id, $run->user_id);
+        $this->assertSame($admin->name, $run->user_name);
     }
 
-    public function test_a_typed_command_runs_without_its_php_artisan_prefix(): void
-    {
-        $this->confirmedAdmin();
-        $user = User::factory()->create(['email' => 'someone@example.com']);
-
-        $this->post(route('admin.console.run'), ['command' => '  php artisan user:admin someone@example.com '])
-            ->assertRedirect(route('admin.console'));
-
-        $this->assertTrue($user->fresh()->isAdmin());
-        $run = ConsoleRun::query()->sole();
-        $this->assertSame('user:admin someone@example.com', $run->command);
-        $this->assertSame(0, $run->exit_code);
-    }
-
-    public function test_a_failing_command_is_recorded_with_its_exit_code(): void
+    public function test_dangerous_commands_are_refused(): void
     {
         $this->confirmedAdmin();
 
-        $this->post(route('admin.console.run'), ['command' => 'user:admin nobody@example.com'])
-            ->assertRedirect(route('admin.console'))
-            ->assertInertiaFlash('toast.type', 'error');
-
-        $run = ConsoleRun::query()->sole();
-        $this->assertSame(1, $run->exit_code);
-        $this->assertStringContainsString('No user with that email', $run->output);
-    }
-
-    /** @return array<string, array{string}> */
-    public static function refusedCommands(): array
-    {
-        return [
-            'wipes data' => ['db:wipe --force'],
-            'drops tables' => ['migrate:fresh --force'],
-            'interactive' => ['tinker'],
-            'never ends' => ['queue:work'],
-            'blocked prefix' => ['make:model Foo'],
-            'takes the site down' => ['down'],
-            'unknown' => ['does-not-exist'],
-            'empty' => ['php artisan '],
-            'two lines' => ["about\nabout"],
-        ];
-    }
-
-    #[DataProvider('refusedCommands')]
-    public function test_dangerous_or_invalid_commands_are_refused(string $command): void
-    {
-        $this->confirmedAdmin();
-
-        $this->post(route('admin.console.run'), ['command' => $command])
-            ->assertSessionHasErrors('command');
-
-        $this->assertDatabaseCount('console_runs', 0);
-        $this->assertDatabaseHas('migrations', ['migration' => '2026_12_10_090000_create_console_runs_table']);
-    }
-
-    public function test_unknown_presets_are_rejected(): void
-    {
-        $this->confirmedAdmin();
-
-        $this->post(route('admin.console.run'), ['preset' => 'wipe-everything'])
-            ->assertSessionHasErrors('preset');
-        $this->assertDatabaseCount('console_runs', 0);
-    }
-
-    /** Puts the database back to before the console_runs migration ran. */
-    private function withoutConsoleRunsTable(): void
-    {
-        Schema::drop('console_runs');
-        DB::table('migrations')->where('migration', '2026_12_10_090000_create_console_runs_table')->delete();
-    }
-
-    public function test_the_page_works_before_its_table_exists(): void
-    {
-        $this->confirmedAdmin();
-        $this->withoutConsoleRunsTable();
-
-        $this->get(route('admin.console'))
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->where('recording', false)
-                ->has('runs', 0));
-    }
-
-    public function test_without_the_table_the_latest_output_is_still_shown_once(): void
-    {
-        $this->confirmedAdmin();
-        $this->withoutConsoleRunsTable();
-
-        $this->post(route('admin.console.run'), ['preset' => 'about'])
-            ->assertRedirect(route('admin.console'));
-
-        $this->get(route('admin.console'))
-            ->assertInertia(fn (Assert $page) => $page
-                ->has('runs', 1)
-                ->where('runs.0.id', null)
-                ->where('runs.0.command', 'about')
-                ->where('runs.0.exit_code', 0));
-        $this->get(route('admin.console'))
-            ->assertInertia(fn (Assert $page) => $page->has('runs', 0));
-    }
-
-    public function test_running_migrations_from_the_page_creates_the_table_and_records_itself(): void
-    {
-        $this->confirmedAdmin();
-        $this->withoutConsoleRunsTable();
-
-        $this->post(route('admin.console.run'), ['preset' => 'migrate'])
-            ->assertRedirect(route('admin.console'));
-
-        $this->assertTrue(Schema::hasTable('console_runs'));
-        $run = ConsoleRun::query()->sole();
-        $this->assertSame('migrate --force', $run->command);
-        $this->assertSame(0, $run->exit_code);
-        $this->get(route('admin.console'))
-            ->assertInertia(fn (Assert $page) => $page->where('recording', true)->has('runs', 1));
-    }
-
-    public function test_optimize_does_not_break_the_rest_of_the_request(): void
-    {
-        // optimize boots a second app to cache config. Send its files to a
-        // temporary folder, as in DeployCommandTest, and check the run is
-        // still saved and the admin stays logged in afterwards.
-        $dir = storage_path('framework/testing/console-'.uniqid());
-        File::ensureDirectoryExists($dir);
-        $keys = ['APP_CONFIG_CACHE' => 'config.php', 'APP_ROUTES_CACHE' => 'routes.php', 'APP_EVENTS_CACHE' => 'events.php'];
-        foreach ($keys as $key => $file) {
-            $_SERVER[$key] = $_ENV[$key] = "{$dir}/{$file}";
+        foreach (['db:wipe --force', 'migrate:fresh --force', 'tinker', 'queue:work', 'down'] as $command) {
+            $this->post(route('iwu.run'), ['command' => $command])->assertSessionHasErrors('command');
         }
 
-        try {
-            $this->confirmedAdmin();
+        $this->assertDatabaseCount('iwu_runs', 0);
+    }
 
-            $this->post(route('admin.console.run'), ['preset' => 'optimize'])
-                ->assertRedirect(route('admin.console'));
+    public function test_only_admins_get_the_console_link(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())->get(route('admin.report'))
+            ->assertInertia(fn ($page) => $page->where('consoleUrl', route('iwu.index')));
+        $this->actingAs(User::factory()->create())->get(route('generations.create'))
+            ->assertInertia(fn ($page) => $page->where('consoleUrl', null));
+    }
 
-            $this->assertSame(0, ConsoleRun::query()->sole()->exit_code);
-            $this->assertFileExists("{$dir}/config.php");
-            $this->get(route('admin.console'))->assertOk();
-        } finally {
-            foreach (array_keys($keys) as $key) {
-                unset($_SERVER[$key], $_ENV[$key]);
-            }
-            File::deleteDirectory($dir);
-        }
+    public function test_earlier_history_is_moved_to_the_package(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $migration = require database_path('migrations/2026_12_10_140000_move_console_runs_to_iwu.php');
+        $migration->down();
+        DB::table('console_runs')->insert([
+            ['user_id' => $admin->id, 'command' => 'about', 'exit_code' => 0, 'output' => 'ok', 'duration_ms' => 5, 'created_at' => '2026-12-01 10:00:00', 'updated_at' => '2026-12-01 10:00:00'],
+            ['user_id' => null, 'command' => 'migrate --force', 'exit_code' => 1, 'output' => 'no', 'duration_ms' => 9, 'created_at' => '2026-12-02 10:00:00', 'updated_at' => '2026-12-02 10:00:00'],
+        ]);
+
+        $migration->up();
+
+        $this->assertFalse(Schema::hasTable('console_runs'));
+        $this->assertDatabaseCount('iwu_runs', 2);
+        $this->assertDatabaseHas('iwu_runs', ['user_id' => (string) $admin->id, 'user_name' => $admin->name, 'command' => 'about', 'created_at' => '2026-12-01 10:00:00']);
+        $this->assertDatabaseHas('iwu_runs', ['user_id' => null, 'user_name' => null, 'command' => 'migrate --force', 'exit_code' => 1]);
     }
 }

@@ -21,6 +21,7 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             credits: CreditSummary | null;
+            consoleUrl: string | null;
             logViewerUrl: string | null;
             sidebarOpen: boolean;
             [key: string]: unknown;
