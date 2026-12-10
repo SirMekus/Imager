@@ -6,7 +6,7 @@ import {
     DatabaseZap,
     Play,
     ShieldAlert,
-} from '@lucide/vue';
+} from '@/icons';
 import { computed, ref } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Spinner } from '@/components/ui/spinner';

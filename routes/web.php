@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'Welcome')->name('home');
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware('auth')->group(function () {
     // Where Fortify sends users after login: admins only use the report.
     Route::get('dashboard', fn (Request $request) => $request->user()->isAdmin()
         ? to_route('admin.report')

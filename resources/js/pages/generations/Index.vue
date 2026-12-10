@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, usePoll } from '@inertiajs/vue3';
-import { Paintbrush, Palette } from '@lucide/vue';
+import { Paintbrush, Palette } from '@/icons';
 import { watch } from 'vue';
 import GenerationPreview from '@/components/generations/GenerationPreview.vue';
 import StatusBadge from '@/components/generations/StatusBadge.vue';

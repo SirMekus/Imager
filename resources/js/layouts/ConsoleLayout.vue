@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { ChartColumn, LogOut, SquareTerminal } from '@lucide/vue';
+import { ChartColumn, LogOut, SquareTerminal } from '@/icons';
 import { computed } from 'vue';
 import { Toaster } from '@/components/ui/sonner';
 import { logout } from '@/routes';

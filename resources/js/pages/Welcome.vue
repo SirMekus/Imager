@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { ArrowRight, Palette, Receipt, ShieldCheck, Zap } from '@lucide/vue';
+import { ArrowRight, Palette, Receipt, ShieldCheck, Zap } from '@/icons';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import { Button } from '@/components/ui/button';
 import { formatMoneyRange } from '@/lib/money';
-import { dashboard, login, register } from '@/routes';
+import { dashboard, login } from '@/routes';
 
 // A real quote: "medium", square, for the sample prompt below.
 const SAMPLE_PROMPT = 'A lighthouse on a cliff at dawn, oil painting';
@@ -54,11 +54,8 @@ const features = [
                     <Link :href="dashboard()">Open app</Link>
                 </Button>
                 <template v-else>
-                    <Button variant="ghost" as-child>
-                        <Link :href="login()">Log in</Link>
-                    </Button>
                     <Button as-child>
-                        <Link :href="register()">Get started</Link>
+                        <Link :href="login()">Log in</Link>
                     </Button>
                 </template>
             </nav>
@@ -100,12 +97,9 @@ const features = [
                     </Button>
                     <template v-else>
                         <Button size="lg" as-child>
-                            <Link :href="register()"
+                            <Link :href="login()"
                                 >Start creating <ArrowRight
                             /></Link>
-                        </Button>
-                        <Button size="lg" variant="outline" as-child>
-                            <Link :href="login()">I have an account</Link>
                         </Button>
                     </template>
                 </div>

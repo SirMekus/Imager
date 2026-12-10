@@ -10,7 +10,7 @@ import {
     ScrollText,
     SquareTerminal,
     Wallet,
-} from '@lucide/vue';
+} from '@/icons';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavFooter from '@/components/NavFooter.vue';

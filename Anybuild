@@ -27,4 +27,18 @@ config = laravel_config(
 
 build = laravel_build(config)
 
-laravel_serve(config, build, name = "out")
+laravel_serve(
+    config,
+    build,
+    name = "out",
+    # The builder has limited memory. Skip Composer's dev packages (PHPStan,
+    # Pest, Faker...). After the build, drop node_modules and every AWS
+    # service except S3 (see extra.aws/aws-sdk-php in composer.json), so none
+    # of it is packaged with the app. Composer's own hook can't do the AWS
+    # part here because the builder installs with --no-scripts.
+    build_pre = [env(COMPOSER_NO_DEV = "1")],
+    build_post = [
+        run("composer run-script pre-autoload-dump", group = "build"),
+        run("rm -rf node_modules", group = "build"),
+    ],
+)

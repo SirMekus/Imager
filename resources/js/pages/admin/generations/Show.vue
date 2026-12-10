@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, usePoll } from '@inertiajs/vue3';
-import { ArrowLeft, ExternalLink } from '@lucide/vue';
+import { ArrowLeft, ExternalLink } from '@/icons';
 import { computed, watch } from 'vue';
 import GenerationPreview from '@/components/generations/GenerationPreview.vue';
 import StatusBadge from '@/components/generations/StatusBadge.vue';

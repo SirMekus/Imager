@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
-import { ImagePlus, Info, Plus, Paintbrush, Wallet, X } from '@lucide/vue';
+import { ImagePlus, Info, Plus, Paintbrush, Wallet, X } from '@/icons';
 import { watchDebounced } from '@vueuse/core';
 import { computed, onMounted, ref } from 'vue';
 import Heading from '@/components/Heading.vue';

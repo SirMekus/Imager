@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CircleAlert, Clock, ImageOff, Loader, RotateCcw } from '@lucide/vue';
+import { CircleAlert, Clock, ImageOff, Loader, RotateCcw } from '@/icons';
 import { ref, watch } from 'vue';
 import { aspectStyle } from '@/lib/generations';
 import type { Generation } from '@/types/generations';

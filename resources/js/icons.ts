@@ -1,0 +1,55 @@
+// The icons the app uses, imported one file at a time. Importing from the
+// @lucide/vue index makes every build load all of its ~2,000 icons, which
+// uses a lot of memory. To add an icon, add a line here. The package is pinned
+// to an exact version in package.json because icon file names can change.
+export { default as ArrowLeft } from '@lucide/vue/dist/esm/icons/arrow-left.mjs';
+export { default as ArrowRight } from '@lucide/vue/dist/esm/icons/arrow-right.mjs';
+export { default as BookOpen } from '@lucide/vue/dist/esm/icons/book-open.mjs';
+export { default as ChartColumn } from '@lucide/vue/dist/esm/icons/chart-column.mjs';
+export { default as Check } from '@lucide/vue/dist/esm/icons/check.mjs';
+export { default as ChevronRight } from '@lucide/vue/dist/esm/icons/chevron-right.mjs';
+export { default as ChevronsUpDown } from '@lucide/vue/dist/esm/icons/chevrons-up-down.mjs';
+export { default as Circle } from '@lucide/vue/dist/esm/icons/circle.mjs';
+export { default as CircleAlert } from '@lucide/vue/dist/esm/icons/circle-exclamation-point.mjs';
+export { default as CircleCheck } from '@lucide/vue/dist/esm/icons/circle-check.mjs';
+export { default as CircleCheckIcon } from '@lucide/vue/dist/esm/icons/circle-check.mjs';
+export { default as Clock } from '@lucide/vue/dist/esm/icons/clock.mjs';
+export { default as CornerDownLeft } from '@lucide/vue/dist/esm/icons/corner-down-left.mjs';
+export { default as DatabaseZap } from '@lucide/vue/dist/esm/icons/database-zap.mjs';
+export { default as ExternalLink } from '@lucide/vue/dist/esm/icons/external-link.mjs';
+export { default as Eye } from '@lucide/vue/dist/esm/icons/eye.mjs';
+export { default as EyeOff } from '@lucide/vue/dist/esm/icons/eye-off.mjs';
+export { default as FolderGit2 } from '@lucide/vue/dist/esm/icons/folder-git-2.mjs';
+export { default as History } from '@lucide/vue/dist/esm/icons/rotate-ccw-clock.mjs';
+export { default as ImageOff } from '@lucide/vue/dist/esm/icons/image-off.mjs';
+export { default as ImagePlus } from '@lucide/vue/dist/esm/icons/image-plus.mjs';
+export { default as Images } from '@lucide/vue/dist/esm/icons/images.mjs';
+export { default as Info } from '@lucide/vue/dist/esm/icons/info.mjs';
+export { default as InfoIcon } from '@lucide/vue/dist/esm/icons/info.mjs';
+export { default as Loader } from '@lucide/vue/dist/esm/icons/loader.mjs';
+export { default as Loader2Icon } from '@lucide/vue/dist/esm/icons/loader-circle.mjs';
+export { default as LogOut } from '@lucide/vue/dist/esm/icons/log-out.mjs';
+export { default as Monitor } from '@lucide/vue/dist/esm/icons/monitor.mjs';
+export { default as Moon } from '@lucide/vue/dist/esm/icons/moon.mjs';
+export { default as MoreHorizontal } from '@lucide/vue/dist/esm/icons/ellipsis.mjs';
+export { default as OctagonXIcon } from '@lucide/vue/dist/esm/icons/octagon-x.mjs';
+export { default as Paintbrush } from '@lucide/vue/dist/esm/icons/paintbrush.mjs';
+export { default as Palette } from '@lucide/vue/dist/esm/icons/palette.mjs';
+export { default as PanelLeftClose } from '@lucide/vue/dist/esm/icons/panel-left-close.mjs';
+export { default as PanelLeftOpen } from '@lucide/vue/dist/esm/icons/panel-left-open.mjs';
+export { default as Play } from '@lucide/vue/dist/esm/icons/play.mjs';
+export { default as Plus } from '@lucide/vue/dist/esm/icons/plus.mjs';
+export { default as Receipt } from '@lucide/vue/dist/esm/icons/receipt.mjs';
+export { default as RotateCcw } from '@lucide/vue/dist/esm/icons/rotate-ccw.mjs';
+export { default as ScrollText } from '@lucide/vue/dist/esm/icons/scroll-text.mjs';
+export { default as Search } from '@lucide/vue/dist/esm/icons/search.mjs';
+export { default as Settings } from '@lucide/vue/dist/esm/icons/settings.mjs';
+export { default as ShieldAlert } from '@lucide/vue/dist/esm/icons/shield-exclamation-point.mjs';
+export { default as ShieldCheck } from '@lucide/vue/dist/esm/icons/shield-check.mjs';
+export { default as SquareTerminal } from '@lucide/vue/dist/esm/icons/square-terminal.mjs';
+export { default as Sun } from '@lucide/vue/dist/esm/icons/sun.mjs';
+export { default as TriangleAlertIcon } from '@lucide/vue/dist/esm/icons/triangle-exclamation-point.mjs';
+export { default as Wallet } from '@lucide/vue/dist/esm/icons/wallet.mjs';
+export { default as X } from '@lucide/vue/dist/esm/icons/x.mjs';
+export { default as XIcon } from '@lucide/vue/dist/esm/icons/x.mjs';
+export { default as Zap } from '@lucide/vue/dist/esm/icons/zap.mjs';

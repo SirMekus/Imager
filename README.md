@@ -95,7 +95,7 @@ Images stay private there too and are shown through presigned links that expire.
 
 ## Admin account
 
-Users have a `role`: `regular` (the default for everyone who signs up) or `admin`. Admins can look at everything but can't generate images. They get the spend report at `/admin/report`, where logging in takes them, and every user's generations at `/admin/generations`. That page has search, a status filter, and each image's owner, provider cost, profit and token usage. They also get the admin console and the log viewer. The pages for generating, retrying, user history and credits redirect admins to the report, though their own account settings stay available.
+Users have a `role`: `regular` (the default) or `admin`. Admins can look at everything but can't generate images. They get the spend report at `/admin/report`, where logging in takes them, and every user's generations at `/admin/generations`. That page has search, a status filter, and each image's owner, provider cost, profit and token usage. They also get the admin console and the log viewer. The pages for generating, retrying, user history and credits redirect admins to the report, though their own account settings stay available.
 
 ### Seeding the admin
 
@@ -126,7 +126,7 @@ In production, set `ADMIN_EMAIL` to a real address and either set a strong `ADMI
 
 ### Seeding a test user
 
-Signing up needs a verified email, so `TestUserSeeder` creates a ready-to-use regular account for trying the app:
+There is no sign-up, so `TestUserSeeder` creates a ready-to-use regular account for trying the app:
 
 ```dotenv
 TEST_USER_NAME="Test User"
