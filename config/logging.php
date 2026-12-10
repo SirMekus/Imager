@@ -54,7 +54,8 @@ return [
 
         'stack' => [
             'driver' => 'stack',
-            'channels' => explode(',', (string) env('LOG_STACK', 'single')),
+            // 'channels' => explode(',', (string) env('LOG_STACK', 'single')),
+            'channels' => ['daily', 'stderr', 'slack', 'papertrail'],
             'ignore_exceptions' => false,
         ],
 

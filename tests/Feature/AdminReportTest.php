@@ -78,6 +78,26 @@ class AdminReportTest extends TestCase
                 ->where('credits', null));
     }
 
+    public function test_log_viewer_link_is_shared_only_with_admins(): void
+    {
+        $this->fakeUsage([]);
+
+        $this->actingAs(User::factory()->create())->get(route('credits.index'))
+            ->assertInertia(fn ($page) => $page->where('logViewerUrl', null));
+        $this->actingAs(User::factory()->admin()->create())->get(route('admin.report'))
+            ->assertInertia(fn ($page) => $page->where('logViewerUrl', route('log-viewer.index')));
+
+        config(['log-viewer.enabled' => false]);
+        $this->get(route('admin.report'))
+            ->assertInertia(fn ($page) => $page->where('logViewerUrl', null));
+    }
+
+    public function test_admins_can_open_the_log_viewer_and_regular_users_cannot(): void
+    {
+        $this->actingAs(User::factory()->create())->get(route('log-viewer.index'))->assertForbidden();
+        $this->actingAs(User::factory()->admin()->create())->get(route('log-viewer.index'))->assertOk();
+    }
+
     public function test_dashboard_sends_each_role_to_its_home(): void
     {
         $this->actingAs(User::factory()->create())->get(route('dashboard'))

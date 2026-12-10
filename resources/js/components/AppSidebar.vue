@@ -6,6 +6,7 @@ import {
     FolderGit2,
     History,
     Paintbrush,
+    ScrollText,
     SquareTerminal,
     Wallet,
 } from '@lucide/vue';
@@ -44,6 +45,16 @@ const mainNavItems = computed<NavItem[]>(() =>
                             title: 'Console',
                             href: consoleRoute(),
                             icon: SquareTerminal,
+                        },
+                    ]
+                  : []),
+              ...(page.props.logViewerUrl
+                  ? [
+                        {
+                            title: 'Log viewer',
+                            href: page.props.logViewerUrl,
+                            icon: ScrollText,
+                            external: true,
                         },
                     ]
                   : []),

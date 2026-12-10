@@ -51,6 +51,11 @@ class HandleInertiaRequests extends Middleware
             'credits' => fn () => $request->user() && ! $request->user()->isAdmin()
                 ? app(Credits::class)->summary($request->user())
                 : null,
+            // Full URL of the log viewer (opcodesio/log-viewer), only for users
+            // its viewLogViewer gate lets in and only while it is enabled.
+            'logViewerUrl' => fn () => config('log-viewer.enabled') && $request->user()?->can('viewLogViewer')
+                ? route('log-viewer.index')
+                : null,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }
