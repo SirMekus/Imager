@@ -8,7 +8,7 @@ Built with Laravel 13, Inertia and Vue 3.
 
 - 64-bit PHP 8.3 or newer, with the `bcmath` extension. Money is stored as integer nano units, which overflow on 32-bit PHP. On Wasmer, the `Anybuild` file in the project root sets `php_architecture = "64-bit"`, because the builder picks 32-bit PHP otherwise.
 - Composer
-- Node.js 22 and npm
+- Node.js 22 and pnpm 10
 - A Pixelforge API key and webhook signing secret
 
 SQLite is the default database. Any database Laravel supports will work.
@@ -78,11 +78,11 @@ Every request's signature is checked against `PIXEL_FORGE_SECRET_KEY`, and each 
 
 ### Other settings
 
-| Variable                               | Default | Purpose                                                                               |
-| -------------------------------------- | ------- | ------------------------------------------------------------------------------------- |
-| `PRICE_MARKUP_BPS`                     | `2500`  | Markup on Pixelforge's cost, in basis points (2500 = 25%)                             |
-| `MEDIA_TEMPORARY_URL_DEFAULT_LIFETIME` | `60`    | Minutes a signed image link stays valid                                               |
-| `INERTIA_SSR_ENABLED`                  | `true`  | Server-side rendering (needs `npm run build:ssr` and `php artisan inertia:start-ssr`) |
+| Variable                               | Default | Purpose                                                                                |
+| -------------------------------------- | ------- | -------------------------------------------------------------------------------------- |
+| `PRICE_MARKUP_BPS`                     | `2500`  | Markup on Pixelforge's cost, in basis points (2500 = 25%)                              |
+| `MEDIA_TEMPORARY_URL_DEFAULT_LIFETIME` | `60`    | Minutes a signed image link stays valid                                                |
+| `INERTIA_SSR_ENABLED`                  | `true`  | Server-side rendering (needs `pnpm run build:ssr` and `php artisan inertia:start-ssr`) |
 
 Images are stored on the private `local` disk and served through signed links that expire, so `php artisan storage:link` is not needed.
 
@@ -333,8 +333,8 @@ Hosts without a long-running queue worker, such as Wasmer's hobby plan, should s
 ```bash
 php artisan test        # test suite
 composer test           # Pint, PHPStan and the test suite
-npm run check           # frontend lint and formatting
-npm run types:check     # Vue and TypeScript types
+pnpm run check           # frontend lint and formatting
+pnpm run types:check     # Vue and TypeScript types
 ```
 
 Tests never call Pixelforge: every HTTP request is faked.
