@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ConsoleController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\CreditController;
 use App\Http\Controllers\ImageController;
@@ -40,6 +41,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('admin/report', ReportController::class)
         ->middleware('can:view-admin-report')
         ->name('admin.report');
+
+    // Runs artisan commands, for hosts without shell access. Admins only,
+    // and they must re-enter their password first (valid for 3 hours).
+    Route::middleware(['can:run-console-commands', 'password.confirm'])->group(function () {
+        Route::get('admin/console', [ConsoleController::class, 'index'])->name('admin.console');
+        Route::post('admin/console', [ConsoleController::class, 'run'])
+            ->middleware('throttle:30,1')
+            ->name('admin.console.run');
+    });
 });
 
 require __DIR__.'/settings.php';

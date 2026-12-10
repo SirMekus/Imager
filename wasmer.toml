@@ -2,10 +2,8 @@
 # 64-bit build: money is held in integer nano units, which overflow 32-bit
 # PHP above about 2.14 USD. This build also ships bcmath, pdo_pgsql and gd.
 "php/php-64" = "=8.3.2102"
- 
 [fs]
 "/app/" = "."
- 
 [[command]]
 name = "run"
 module = "php/php-64:php"

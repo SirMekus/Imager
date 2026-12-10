@@ -6,6 +6,7 @@ import {
     FolderGit2,
     History,
     Paintbrush,
+    SquareTerminal,
     Wallet,
 } from '@lucide/vue';
 import { computed } from 'vue';
@@ -23,7 +24,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { formatMoney } from '@/lib/money';
-import { report } from '@/routes/admin';
+import { console as consoleRoute, report } from '@/routes/admin';
 import { index as credits } from '@/routes/credits';
 import { create, index } from '@/routes/generations';
 import type { NavItem } from '@/types';
@@ -32,10 +33,21 @@ const page = usePage();
 
 const isAdmin = computed(() => page.props.auth.can?.viewAdminReport === true);
 
-// Admins only use the report; everyone else gets the image app.
+// Admins get the report and the console; everyone else gets the image app.
 const mainNavItems = computed<NavItem[]>(() =>
     isAdmin.value
-        ? [{ title: 'Admin report', href: report(), icon: ChartColumn }]
+        ? [
+              { title: 'Admin report', href: report(), icon: ChartColumn },
+              ...(page.props.auth.can?.runConsoleCommands
+                  ? [
+                        {
+                            title: 'Console',
+                            href: consoleRoute(),
+                            icon: SquareTerminal,
+                        },
+                    ]
+                  : []),
+          ]
         : [
               { title: 'Generate', href: create(), icon: Paintbrush },
               { title: 'History', href: index(), icon: History },

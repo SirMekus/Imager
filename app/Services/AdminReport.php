@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Data\ProviderUsage;
 use App\Enums\CreditTransactionType;
 use App\Enums\ImageProvider;
 use App\Enums\ImageStatus;
@@ -128,11 +129,12 @@ class AdminReport
             }
 
             try {
-                $usage = Cache::remember(
-                    "usage:{$provider->value}:{$from->toDateString()}:{$to->toDateString()}",
+                // Cached as a plain array: the cache won't unserialize objects.
+                $usage = ProviderUsage::fromArray(Cache::remember(
+                    "usage:v2:{$provider->value}:{$from->toDateString()}:{$to->toDateString()}",
                     self::USAGE_CACHE_SECONDS,
-                    fn () => $generator->dailyUsage($from->toDateString(), $to->toDateString()),
-                );
+                    fn () => $generator->dailyUsage($from->toDateString(), $to->toDateString())->toArray(),
+                ));
             } catch (Throwable $e) {
                 Log::warning('Provider usage report failed', ['provider' => $provider->value, 'error' => $e->getMessage()]);
                 $out[] = ['error' => 'The provider usage report could not be loaded. Try again shortly.'] + $entry;

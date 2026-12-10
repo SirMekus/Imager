@@ -43,6 +43,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
                 'can' => [
                     'viewAdminReport' => (bool) $request->user()?->can('view-admin-report'),
+                    'runConsoleCommands' => (bool) $request->user()?->can('run-console-commands'),
                 ],
             ],
             // Balance, reserved and available credits (nano USD), for signed-in users.

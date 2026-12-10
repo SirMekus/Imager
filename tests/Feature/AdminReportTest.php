@@ -173,6 +173,29 @@ class AdminReportTest extends TestCase
                 ->where('report.reconciliation.0.totals.difference', 55_835_000));
     }
 
+    public function test_provider_usage_survives_a_cache_store_that_serializes(): void
+    {
+        // The array store used in tests never serializes, which hid a bug:
+        // stores like database refuse to unserialize objects, so a cached
+        // ProviderUsage came back as __PHP_Incomplete_Class.
+        config(['cache.default' => 'database']);
+        $this->log(User::factory()->create(), '2026-12-08 10:00:00', 55_835_000);
+        $this->fakeUsage(['2026-12-08' => [1, '0.055835000']]);
+        $admin = User::factory()->admin()->create();
+        $url = route('admin.report', ['from' => '2026-12-08', 'to' => '2026-12-08']);
+
+        foreach (['first request fills the cache', 'second request reads it'] as $_) {
+            $this->actingAs($admin)->get($url)
+                ->assertOk()
+                ->assertInertia(fn ($page) => $page
+                    ->where('report.reconciliation.0.available', true)
+                    ->where('report.reconciliation.0.totals.reported_cost', 55_835_000)
+                    ->where('report.reconciliation.0.totals.difference', 0));
+        }
+
+        Http::assertSentCount(1);
+    }
+
     public function test_report_still_renders_when_provider_usage_is_unavailable(): void
     {
         $this->log(User::factory()->create(), '2026-12-08 10:00:00', 55_835_000);

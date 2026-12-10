@@ -18,4 +18,24 @@ final readonly class ProviderUsage
         public Currency $currency,
         public array $days,
     ) {}
+
+    /**
+     * Plain-array form for the cache. The cache refuses to unserialize
+     * objects (config/cache.php, serializable_classes), and enums are
+     * objects too, so the currency is stored as its code.
+     *
+     * @return array{currency: string, days: array<string, array{generations:int, cost:int}>}
+     */
+    public function toArray(): array
+    {
+        return ['currency' => $this->currency->value, 'days' => $this->days];
+    }
+
+    /**
+     * @param  array{currency: string, days: array<string, array{generations:int, cost:int}>}  $data
+     */
+    public static function fromArray(array $data): self
+    {
+        return new self(Currency::from($data['currency']), $data['days']);
+    }
 }

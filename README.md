@@ -129,6 +129,16 @@ TEST_USER_PASSWORD=
 
 It works like the admin seeder: an empty password is generated and printed once, and if a user with that email already exists, nothing about them changes. `php artisan db:seed` runs both seeders, and neither uses a factory, so it is safe in production and on every deploy.
 
+### Admin console
+
+Hosts without shell access, such as Wasmer's hobby plan, can't run artisan from a terminal. Admins can run commands from `/admin/console` instead. It's linked in the sidebar, and it asks for the admin's password first. The confirmation lasts 3 hours, set by `AUTH_PASSWORD_TIMEOUT`.
+
+- **Quick commands:** one click each, covering generation sync, processing and retrying queued jobs, migrations, seeding, caches and `about`. Commands that change data ask for confirmation first.
+- **Any other artisan command:** type it into the command field, with or without `php artisan`. Shell commands can't run. Commands that never end, wait for input, or would wipe data or take the site down are refused, such as `queue:work`, `tinker`, `db:wipe`, `migrate:fresh`, `down` and `make:*`. The full list is in `App\Services\ConsoleCommands`.
+- **History:** every run is stored in `console_runs` with who ran it, the output and the exit code. The page shows the last 20.
+
+Commands run inside the web request, so the host may stop very long ones. For queued work, use "Process queued jobs", which stops taking new jobs after 50 seconds.
+
 ### Changing roles later
 
 ```bash
