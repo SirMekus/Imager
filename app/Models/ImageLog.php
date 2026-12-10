@@ -110,7 +110,9 @@ class ImageLog extends Model implements HasMedia
     {
         $this->addMediaCollection(MediaCollection::IMAGE->value)
             ->singleFile()
-            ->useDisk('local')
+            // Private either way: 'local' (signed serve route) in development,
+            // the Wasmer volume over S3 in production (MEDIA_DISK).
+            ->useDisk(config('media-library.disk_name'))
             ->acceptsMimeTypes(['image/png', 'image/jpeg', 'image/webp']);
     }
 
@@ -121,8 +123,9 @@ class ImageLog extends Model implements HasMedia
     }
 
     /**
-     * A signed, expiring URL for the stored image (served by Laravel's local
-     * disk route), or null if it hasn't been downloaded yet.
+     * A signed, expiring URL for the stored image, or null if it hasn't been
+     * downloaded yet. On the local disk it's Laravel's signed serve route; on
+     * an S3 disk (the Wasmer volume) it's a presigned link.
      *
      * The expiry is rounded up to a fixed window so the URL stays identical
      * between page refreshes (the UI polls), letting the browser cache the

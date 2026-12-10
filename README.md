@@ -86,6 +86,13 @@ Every request's signature is checked against `PIXEL_FORGE_SECRET_KEY`, and each 
 
 Images are stored on the private `local` disk and served through signed links that expire, so `php artisan storage:link` is not needed.
 
+`MEDIA_DISK` picks the disk. In production on Wasmer, set `MEDIA_DISK=wasmer`, because the app's own files don't survive a redeploy. That stores images on a Wasmer volume through its S3-compatible endpoint, using the `wasmer` disk in `config/filesystems.php`. It needs these settings:
+
+- `WASMER_ENDPOINT`, `WASMER_ACCESS_KEY` and `WASMER_SECRET_KEY`, from `wasmer app volume credentials`.
+- `WASMER_BUCKET`, which is the single bucket the volume lists (a UUID), not the mount path.
+
+Images stay private there too and are shown through presigned links that expire.
+
 ## Admin account
 
 Users have a `role`: `regular` (the default for everyone who signs up) or `admin`. Admins can look at everything but can't generate images. They get the spend report at `/admin/report`, where logging in takes them, and every user's generations at `/admin/generations`. That page has search, a status filter, and each image's owner, provider cost, profit and token usage. They also get the admin console and the log viewer. The pages for generating, retrying, user history and credits redirect admins to the report, though their own account settings stay available.

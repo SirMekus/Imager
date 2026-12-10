@@ -60,6 +60,25 @@ return [
             'report' => false,
         ],
 
+        // Wasmer volume through its S3-compatible endpoint. Used for stored
+        // images in production (MEDIA_DISK=wasmer); local development keeps
+        // the private local disk. The endpoint is specific to the volume, so
+        // path-style addressing is required.
+        'wasmer' => [
+            'driver' => 's3',
+            'key' => env('WASMER_ACCESS_KEY'),
+            'secret' => env('WASMER_SECRET_KEY'),
+            'region' => env('WASMER_REGION', 'us-east-1'),
+            'bucket' => env('WASMER_BUCKET'),
+            'endpoint' => env('WASMER_ENDPOINT'),
+            'use_path_style_endpoint' => true,
+            'visibility' => 'private',
+            // Fail loudly, so a broken upload fails the download job (and is
+            // retried) instead of leaving a media row with no file.
+            'throw' => true,
+            'report' => false,
+        ],
+
     ],
 
     /*

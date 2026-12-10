@@ -32,8 +32,12 @@ return [
     /*
      * The disk on which to store added files and derived images by default. Choose
      * one or more of the disks you've configured in config/filesystems.php.
+     *
+     * Generated images use it too. Locally it's the private local disk; in
+     * production set MEDIA_DISK=wasmer to keep images on the Wasmer volume,
+     * because the app's own filesystem doesn't survive a redeploy.
      */
-    'disk_name' => env('MEDIA_DISK', 'public'),
+    'disk_name' => env('MEDIA_DISK', 'local'),
 
     /*
      * The disk on which to store conversions (thumbnails, etc.) and responsive images

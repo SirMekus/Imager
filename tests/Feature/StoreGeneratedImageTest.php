@@ -90,6 +90,22 @@ class StoreGeneratedImageTest extends TestCase
         Storage::disk('local')->assertExists($media->getPathRelativeToRoot());
     }
 
+    public function test_stores_on_the_disk_chosen_by_media_disk(): void
+    {
+        // Production sets MEDIA_DISK=wasmer (the S3-compatible volume).
+        config(['media-library.disk_name' => 'wasmer']);
+        Storage::fake('wasmer');
+        Http::fake(['pf.test/images/*' => $this->png()]);
+        $log = $this->succeededLog();
+
+        StoreGeneratedImage::dispatchSync($log);
+
+        $media = $log->fresh()->storedImage();
+        $this->assertSame('wasmer', $media->disk);
+        Storage::disk('wasmer')->assertExists($media->getPathRelativeToRoot());
+        Storage::disk('local')->assertMissing($media->getPathRelativeToRoot());
+    }
+
     public function test_is_idempotent(): void
     {
         Http::fake(['pf.test/images/*' => $this->png()]);
