@@ -64,7 +64,7 @@ In production, run `php artisan queue:work` under a process manager such as Supe
 * * * * * cd /path/to/imager && php artisan schedule:run >> /dev/null 2>&1
 ```
 
-On Wasmer there is no long-running process, so `app.yaml` registers both as cron jobs instead. `process-laravel-queue` runs `queue:work --stop-when-empty` every 5 minutes, and `sync-generations` runs `generations:sync` every minute.
+On Wasmer there is no long-running process, so `app.yaml` registers both as cron jobs instead. Every 5 minutes, `process-laravel-queue` runs `queue:work --stop-when-empty` and `sync-generations` runs `generations:sync`.
 
 ### Webhooks
 
@@ -303,8 +303,7 @@ It runs these steps in order:
 2. Runs `migrate --force`.
 3. Runs `db:seed --force`, which creates the test user and admin only if they're missing.
 4. Clears the application cache. This comes after `migrate` because the cache is stored in the database.
-5. Processes jobs left on the database queue, for up to two minutes. For example, webhooks that arrived while no worker was running.
-6. Runs `optimize`.
+5. Runs `optimize`.
 
 It refuses to run on 32-bit PHP or without bcmath. Migrations and seeding must succeed. If a cache step fails, for example because `bootstrap/cache` isn't writable, the command shows a warning and the deploy carries on.
 

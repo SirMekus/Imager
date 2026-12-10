@@ -10,9 +10,8 @@ jobs:
     # Runs before the new version goes live, in this order (see
     # app/Console/Commands/Deploy.php): clear cached config/routes/events/
     # views, migrate --force, db:seed --force (creates the test user and
-    # admin only if missing), cache:clear, process leftover queued jobs,
-    # then optimize. One job keeps the order fixed, since separate jobs
-    # have no guaranteed order.
+    # admin only if missing), cache:clear, then optimize. One job keeps the
+    # order fixed, since separate jobs have no guaranteed order.
     - name: deploy
       trigger: pre-deployment
       action:
@@ -30,9 +29,9 @@ jobs:
 
     # Fallback for missed webhooks: ask Pixelforge about generations with no
     # news for over a minute, and re-queue image downloads that never
-    # finished. Every minute, like the local scheduler (routes/console.php).
+    # finished. Every 5 minutes, like process-laravel-queue.
     - name: sync-generations
-      trigger: '* * * * *'
+      trigger: '*/5 * * * *'
       action:
           execute:
               command: php
