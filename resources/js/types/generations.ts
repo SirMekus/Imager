@@ -54,3 +54,19 @@ export type Paginated<T> = {
 };
 
 export type MoneyTotal = { currency: string; amount: number };
+
+/** A generation as admins see it: who made it, and what it cost us. */
+export type AdminGeneration = Generation & {
+    user: { id: number; name: string; email: string } | null;
+    /** What the provider charged us, in nano units of `currency`. */
+    provider_cost: number | null;
+    /** actual_cost − provider_cost, when both are known. */
+    profit: number | null;
+    /** The provider's own id for the generation. */
+    provider_reference: string | null;
+    /** Token counts reported by the provider. */
+    usage: Record<string, number>;
+    error_code: string | null;
+    started_at: string | null;
+    last_synced_at: string | null;
+};

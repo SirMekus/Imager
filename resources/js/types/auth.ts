@@ -16,6 +16,7 @@ export type Auth = {
     can: {
         viewAdminReport: boolean;
         runConsoleCommands: boolean;
+        viewAllGenerations: boolean;
     };
 };
 

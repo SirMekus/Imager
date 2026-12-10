@@ -33,6 +33,7 @@ class AppServiceProvider extends ServiceProvider
         // Operators (users.role = admin; see AdminSeeder and `php artisan user:admin`) see the spend report.
         Gate::define('view-admin-report', fn (User $user): bool => $user->isAdmin());
         Gate::define('run-console-commands', fn (User $user): bool => $user->isAdmin());
+        Gate::define('view-all-generations', fn (User $user): bool => $user->isAdmin());
 
         Gate::define('viewLogViewer', fn (User $user): bool => $user->isAdmin());
     }

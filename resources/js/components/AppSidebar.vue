@@ -5,6 +5,7 @@ import {
     ChartColumn,
     FolderGit2,
     History,
+    Images,
     Paintbrush,
     ScrollText,
     SquareTerminal,
@@ -26,6 +27,7 @@ import {
 } from '@/components/ui/sidebar';
 import { formatMoney } from '@/lib/money';
 import { console as consoleRoute, report } from '@/routes/admin';
+import { index as allGenerations } from '@/routes/admin/generations';
 import { index as credits } from '@/routes/credits';
 import { create, index } from '@/routes/generations';
 import type { NavItem } from '@/types';
@@ -39,6 +41,15 @@ const mainNavItems = computed<NavItem[]>(() =>
     isAdmin.value
         ? [
               { title: 'Admin report', href: report(), icon: ChartColumn },
+              ...(page.props.auth.can?.viewAllGenerations
+                  ? [
+                        {
+                            title: 'All generations',
+                            href: allGenerations(),
+                            icon: Images,
+                        },
+                    ]
+                  : []),
               ...(page.props.auth.can?.runConsoleCommands
                   ? [
                         {

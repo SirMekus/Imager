@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\ConsoleController;
+use App\Http\Controllers\Admin\GenerationController as AdminGenerationController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\CreditController;
 use App\Http\Controllers\ImageController;
@@ -41,6 +42,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('admin/report', ReportController::class)
         ->middleware('can:view-admin-report')
         ->name('admin.report');
+
+    // Every user's generations, read-only. Admins can't create or retry.
+    Route::middleware('can:view-all-generations')->group(function () {
+        Route::get('admin/generations', [AdminGenerationController::class, 'index'])->name('admin.generations.index');
+        Route::get('admin/generations/{imageLog}', [AdminGenerationController::class, 'show'])->name('admin.generations.show');
+    });
 
     // Runs artisan commands, for hosts without shell access. Admins only,
     // and they must re-enter their password first (valid for 3 hours).
