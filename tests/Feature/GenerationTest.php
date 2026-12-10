@@ -125,12 +125,28 @@ class GenerationTest extends TestCase
             ->assertJsonCount(4, 'lines');
     }
 
-    public function test_estimate_allows_an_empty_prompt_while_typing(): void
+    public function test_prompts_under_three_characters_are_rejected(): void
+    {
+        Http::fake();
+        $this->actingAs(User::factory()->withCredits()->create());
+
+        foreach (['', '   ', 'ab', ' ab '] as $prompt) {
+            $this->postJson(route('generations.estimate'), [...self::VALID, 'prompt' => $prompt])
+                ->assertJsonValidationErrors('prompt');
+            $this->post(route('generations.store'), [...self::VALID, 'prompt' => $prompt])
+                ->assertSessionHasErrors('prompt');
+        }
+
+        $this->assertDatabaseCount('image_logs', 0);
+        Http::assertNothingSent();
+    }
+
+    public function test_a_three_character_prompt_can_be_priced(): void
     {
         $this->fakePixelForge($this->accepted());
 
         $this->actingAs(User::factory()->withCredits()->create())
-            ->postJson(route('generations.estimate'), ['prompt' => '', 'size' => '1024x1024', 'quality' => 'low'])
+            ->postJson(route('generations.estimate'), [...self::VALID, 'prompt' => 'cat'])
             ->assertOk()
             ->assertJsonStructure(['min', 'max', 'lines']);
     }

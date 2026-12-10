@@ -6,7 +6,6 @@ use App\Enums\ImageProvider;
 use App\Enums\ImageQuality;
 use App\Exceptions\ImageGenerationException;
 use App\Exceptions\InsufficientCreditsException;
-use App\Http\Requests\EstimateRequest;
 use App\Http\Requests\ImageRequest;
 use App\Http\Resources\ImageResource;
 use App\Models\ImageLog;
@@ -59,6 +58,7 @@ class ImageController extends Controller
         return Inertia::render('generations/Create', [
             'sizes' => ImageRequest::SIZES,
             'qualities' => ImageQuality::values(),
+            'minPromptLength' => ImageRequest::MIN_PROMPT_LENGTH,
             'maxReferenceImages' => ImageRequest::MAX_REFERENCE_IMAGES,
         ]);
     }
@@ -66,7 +66,7 @@ class ImageController extends Controller
     /**
      * Price range for the form's current values, from the selected provider.
      */
-    public function estimate(EstimateRequest $request): JsonResponse
+    public function estimate(ImageRequest $request): JsonResponse
     {
         return response()->json(
             $this->generations->estimate($this->provider($request), $request->toPrompt()),

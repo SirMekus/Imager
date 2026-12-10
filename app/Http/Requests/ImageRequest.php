@@ -14,6 +14,9 @@ class ImageRequest extends FormRequest
     /** Sizes offered in the UI. */
     public const SIZES = ['1024x1024', '1536x1024', '1024x1536'];
 
+    /** Shortest prompt that can be priced or generated (after trimming). */
+    public const MIN_PROMPT_LENGTH = 3;
+
     public const MAX_REFERENCE_IMAGES = 4;
 
     public function authorize(): bool
@@ -41,7 +44,7 @@ class ImageRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'prompt' => ['required', 'string', 'max:4000'],
+            'prompt' => ['required', 'string', 'min:'.self::MIN_PROMPT_LENGTH, 'max:4000'],
             'size' => ['required', 'string', Rule::in(self::SIZES)],
             'quality' => ['required', 'string', Rule::enum(ImageQuality::class)],
             'reference_images' => ['array', 'max:'.self::MAX_REFERENCE_IMAGES],

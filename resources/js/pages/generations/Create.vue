@@ -2,7 +2,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { ImagePlus, Info, Plus, Paintbrush, Wallet, X } from '@/icons';
 import { watchDebounced } from '@vueuse/core';
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -18,6 +18,7 @@ import type { Estimate } from '@/types/generations';
 const props = defineProps<{
     sizes: string[];
     qualities: string[];
+    minPromptLength: number;
     maxReferenceImages: number;
 }>();
 
@@ -50,6 +51,11 @@ const qualities = computed(() =>
     ),
 );
 
+// Counts whole characters after trimming, the same way the server does.
+const promptReady = computed(
+    () => [...form.prompt.trim()].length >= props.minPromptLength,
+);
+
 const quote = ref<Estimate | null>(null);
 const quoteLoading = ref(false);
 let inflight: AbortController | null = null;
@@ -64,13 +70,24 @@ function xsrfToken(): string {
 // needs to know how a particular provider prices images.
 async function refreshQuote() {
     inflight?.abort();
-    inflight = new AbortController();
+    inflight = null;
+
+    // Nothing worth pricing yet, so don't call the server.
+    if (!promptReady.value) {
+        quote.value = null;
+        quoteLoading.value = false;
+
+        return;
+    }
+
+    const request = new AbortController();
+    inflight = request;
     quoteLoading.value = true;
 
     try {
         const response = await fetch(estimate.url(), {
             method: 'POST',
-            signal: inflight.signal,
+            signal: request.signal,
             headers: {
                 'Content-Type': 'application/json',
                 Accept: 'application/json',
@@ -95,7 +112,10 @@ async function refreshQuote() {
             quote.value = null;
         }
     } finally {
-        quoteLoading.value = false;
+        // A cancelled request must not clear the state of the one replacing it.
+        if (inflight === request) {
+            quoteLoading.value = false;
+        }
     }
 }
 
@@ -104,7 +124,6 @@ watchDebounced(
     refreshQuote,
     { debounce: 300, deep: true },
 );
-onMounted(refreshQuote);
 
 const fmtRange = (min: number, max: number) =>
     quote.value ? formatMoneyRange(min, max, quote.value.currency) : '—';
@@ -152,7 +171,7 @@ const creditsError = computed(
 );
 
 function submit() {
-    if (!canAfford.value) {
+    if (form.processing || !promptReady.value || !canAfford.value) {
         return;
     }
 
@@ -350,6 +369,13 @@ function submit() {
                     >
                         {{ quote ? fmtRange(quote.min, quote.max) : '—' }}
                     </p>
+                    <p
+                        v-if="!promptReady"
+                        class="mt-1 text-xs text-muted-foreground"
+                    >
+                        Type at least {{ minPromptLength }} characters to see
+                        the price.
+                    </p>
 
                     <table
                         v-if="quote?.lines.length"
@@ -425,7 +451,7 @@ function submit() {
                         type="submit"
                         class="mt-5 w-full"
                         :disabled="
-                            form.processing || !form.prompt.trim() || !canAfford
+                            form.processing || !promptReady || !canAfford
                         "
                     >
                         <Spinner v-if="form.processing" />
